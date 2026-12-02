@@ -117,8 +117,9 @@ const checks = {
 		const input = document.querySelector(${JSON.stringify(INPUT_SELECTOR)});
 		const line = document.getElementById('ut-chat-stat-line');
 		if (!line || !line.isConnected) return fail('not mounted', input);
-		const box = input.closest('.rounded-composer, .bg-surface-3');
-		if (!box) return fail('composer box not found around the input (rounded-composer / bg-surface-3)', input);
+		// The issue #190 layout variant hashes the composer's classes; its box is the input's fieldset.
+		const box = input.closest('.rounded-composer, .bg-surface-3') || input.closest('fieldset');
+		if (!box) return fail('composer box not found around the input (rounded-composer / bg-surface-3 / fieldset)', input);
 		if (!box.contains(line)) return fail('mounted outside the composer box', line);
 		if (!isVisible(line)) return fail('mounted but not visible (zero size)', line);
 		const lr = line.getBoundingClientRect(), ir = input.getBoundingClientRect();
