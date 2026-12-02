@@ -414,7 +414,11 @@ function getSidebarDesktopAnchor() {
 	const sidebarBody = document.querySelector('.dframe-sidebar-body');
 	if (!sidebarBody) return null;
 
-	const navScroll = sidebarBody.querySelector('.dframe-nav-scroll');
+	// Claude currently puts both classes on the same <nav>, so check the body itself before
+	// looking for a nested scroll area (used by older sidebar structures).
+	const navScroll = sidebarBody.matches('.dframe-nav-scroll')
+		? sidebarBody
+		: sidebarBody.querySelector('.dframe-nav-scroll');
 	if (!navScroll) return null;
 
 	// Mount INSIDE the scroll area, above the recents, rather than as a fixed block above it.
@@ -716,7 +720,7 @@ function getTitleAreaAnchor() {
 const pageLayouts = {
 	// Desktop client layouts (checked first — desktop has dframe-sidebar, not nav.flex)
 	desktopChat: {
-		match() { return !!document.querySelector('aside.dframe-sidebar') && !isCodePage() && !!getCurrentConversationId(); },
+		match() { return !!document.querySelector('.dframe-sidebar') && !isCodePage() && !!getCurrentConversationId(); },
 		anchors: {
 			sidebar: getSidebarDesktopAnchor,
 			chatArea: getChatAreaRegularAnchor,
@@ -737,7 +741,7 @@ const pageLayouts = {
 		},
 	},
 	desktopCoworkHome: {
-		match() { return !!document.querySelector('aside.dframe-sidebar') && window.location.pathname === '/task/new'; },
+		match() { return !!document.querySelector('.dframe-sidebar') && window.location.pathname === '/task/new'; },
 		anchors: {
 			sidebar: getSidebarDesktopAnchor,
 			chatArea() {
@@ -758,7 +762,7 @@ const pageLayouts = {
 		},
 	},
 	desktopHome: {
-		match() { return !!document.querySelector('aside.dframe-sidebar') && !isCodePage() && !getCurrentConversationId(); },
+		match() { return !!document.querySelector('.dframe-sidebar') && !isCodePage() && !getCurrentConversationId(); },
 		anchors: {
 			sidebar: getSidebarDesktopAnchor,
 			chatArea: getChatAreaRegularAnchor,
@@ -778,7 +782,7 @@ const pageLayouts = {
 		anchors: {
 			sidebar() {
 				// The current /code page runs in the same dframe shell as the chat UI.
-				if (document.querySelector('aside.dframe-sidebar')) return getSidebarDesktopAnchor();
+				if (document.querySelector('.dframe-sidebar')) return getSidebarDesktopAnchor();
 
 				const sidebarNav = document.querySelector('nav.flex');
 
