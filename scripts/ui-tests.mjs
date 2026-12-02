@@ -150,7 +150,12 @@ const checks = {
 		const layout = LayoutManager.detectLayout();
 		if (!layout) return fail('no layout matched ' + location.href, near);
 		if (!layout.anchors.titleArea) return fail('layout ' + layout.name + ' has no titleArea anchor', near);
-		if (!layout.anchors.titleArea()) return fail('layout ' + layout.name + ': titleArea anchor not found', near);
+		const anchor = layout.anchors.titleArea();
+		if (!anchor) return fail('layout ' + layout.name + ': titleArea anchor not found', near);
+		// The #190 layout keeps the old page mounted but visibility: hidden, so an old selector can
+		// still find its anchor there and mount the line invisibly.
+		const target = anchor.insertAfter || anchor.referenceNode || anchor.parent;
+		if (!target.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return fail('layout ' + layout.name + ': titleArea anchor is hidden', target);
 		return PASS;
 	})()`,
 };

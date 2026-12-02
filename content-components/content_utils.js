@@ -918,16 +918,25 @@ const pageLayouts = {
 			sidebar: getSidebarRegularAnchor,
 			chatArea: getChatAreaRegularAnchor,
 			titleArea() {
+				// The issue #190 layout's bar: the incognito frame, an icon, the label as a bare text
+				// node, then the exit button. Sit just before the button (after the label); the bar's
+				// gap spaces us. Checked first: that layout keeps the old one mounted but hidden
+				// (visibility: hidden), so the selectors below still match there, invisibly.
+				const exitButton = [...document.querySelectorAll('[data-testid="incognito-frame"] > button[data-leaves-incognito]')]
+					.find(el => el.checkVisibility({ visibilityProperty: true }));
 				// The label sits in the fixed title bar. Matched structurally rather than by
 				// its text: the layout is already gated on isIncognito(), and the English
 				// label breaks every other locale. The type class was text-sm; the current
 				// bar uses text-body-medium. The old class stays for clients still on it.
-				const label = document.querySelector('.fixed.draggable > .text-body-medium.select-none')
-					|| document.querySelector('.fixed.draggable > .text-sm.select-none');
-				if (!label) return null;
+				// Claude Desktop nests it in an icon + label group, centred in its title bar.
+				// The first visible match: hidden copies of the old bar must not win.
+				const label = exitButton ? null : [...document.querySelectorAll(
+					'.fixed.draggable > .text-body-medium.select-none, .fixed.draggable > .text-sm.select-none, .draggable .text-on-primary > .text-body-medium.select-none'
+				)].find(el => el.checkVisibility({ visibilityProperty: true }));
+				if (!exitButton && !label) return null;
 
 				return {
-					insertAfter: label,
+					...(exitButton ? { parent: exitButton.parentElement, referenceNode: exitButton } : { insertAfter: label }),
 					styles: {
 						...TITLE_AREA_STYLE_RESET,
 						// That bar is a fixed-height, nowrap flex row with room to spare, so sit
