@@ -763,6 +763,8 @@ function getHashedHeaderTitleAreaAnchor() {
 	return {
 		parent: row,
 		referenceNode: null,
+		// The row stays mounted when the title goes (/new), so LengthUI removes the line itself.
+		outlivesTitle: true,
 		styles: {
 			...TITLE_AREA_STYLE_RESET,
 			...TITLE_AREA_SINGLE_LINE,

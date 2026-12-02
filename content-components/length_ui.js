@@ -176,18 +176,19 @@ class LengthUI {
 		if (!anchor || !('strip' in anchor)) {
 			claim.remove();
 			// The strip lives outside the title group, so it survives a navigation that tears the
-			// header down and would linger on the next page. Only the strip, though: the legacy mobile
-			// anchor has moved the scroller's top margin onto our element, so pulling it out there
-			// would slide the messages under the header. Tracked as state rather than read off the DOM:
-			// the banner the strip sits after may already be gone by the time we look.
-			if (!anchor && this.titleMountedInStrip) container.remove();
+			// header down and would linger on the next page; so does the #190 layout's line, which
+			// hangs from a header row that stays mounted on /new (`outlivesTitle`). Only those, though:
+			// the legacy mobile anchor has moved the scroller's top margin onto our element, so pulling
+			// it out there would slide the messages under the header. Tracked as state rather than read
+			// off the DOM: the banner the strip sits after may already be gone by the time we look.
+			if (!anchor && this.titleMountedDetached) container.remove();
 			this.titleInStrip = false;
 			this.titleOverflowSince = null;
 			if (!anchor) {
-				this.titleMountedInStrip = false;
+				this.titleMountedDetached = false;
 				return false;
 			}
-			this.titleMountedInStrip = !!anchor.isStrip;
+			this.titleMountedDetached = !!(anchor.isStrip || anchor.outlivesTitle);
 			return mountToAnchor(container, anchor);
 		}
 
@@ -197,7 +198,7 @@ class LengthUI {
 		// Synced here rather than in the renderers: renderCachedTime edits the countdown in place.
 		if (claim.textContent !== container.textContent) claim.textContent = container.textContent;
 		const inHeader = !anchor.strip || this.titleFitsHeader(claim);
-		this.titleMountedInStrip = !inHeader;
+		this.titleMountedDetached = !inHeader;
 		return mountToAnchor(container, inHeader ? { ...anchor, referenceNode: claim } : anchor.strip);
 	}
 
