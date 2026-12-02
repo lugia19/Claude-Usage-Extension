@@ -175,6 +175,11 @@ export async function launchChrome({ headless = true, width = 1600, height = 100
 		// Headless Chrome says "HeadlessChrome" in its user agent, which Cloudflare challenges.
 		// Set as a flag rather than per page so the extension's background fetches carry it too.
 		...(headless ? [`--user-agent=${normalUserAgent()}`] : []),
+		// Two more tells that got the scheduled run an interactive "Verify you are human" challenge
+		// (2026-11-30): navigator.webdriver (true under a debugging port or headless) and an 800x600
+		// headless screen inside a larger window.
+		'--disable-blink-features=AutomationControlled',
+		...(headless ? [`--screen-info={${width}x${height}}`] : []),
 		'--remote-debugging-port=0',
 		'--no-first-run',
 		'--no-default-browser-check',
