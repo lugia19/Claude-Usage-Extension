@@ -724,9 +724,31 @@ function getDesktopTitleAreaAnchor(titleLine, headerRow) {
 	};
 }
 
+// The issue #190 layout variant (2026-12): a single-row header, `header[data-testid="chat-header"]`,
+// whose title is a bare `h2 > button[data-action="name"]` with hashed classes and no title testid.
+// The row is fixed-height with a wide flex spacer before the page actions, so the line sits inline
+// after the title's options button rather than under the title, and truncates when the row is
+// narrow. No strip: this header has none of the .dframe-header structure it hangs from.
+function getHashedHeaderTitleAreaAnchor() {
+	const header = document.querySelector('header[data-testid="chat-header"]');
+	const title = header?.querySelector(':scope > h2 > button[data-action="name"]');
+	if (!title) return null;
+	const titleGroup = header.querySelector(':scope > button[data-action="title"]') || title.parentElement;
+	return {
+		insertAfter: titleGroup,
+		styles: {
+			...TITLE_AREA_STYLE_RESET,
+			...TITLE_AREA_SINGLE_LINE,
+			alignSelf: 'center',
+			marginLeft: '8px',
+		},
+		classes: { toggle: { 'text-text-500': true, 'bg-surface-1': false } },
+	};
+}
+
 function getTitleAreaAnchor() {
 	const chatTitle = document.querySelector(SELECTORS.CHAT_MENU);
-	if (!chatTitle) return null;
+	if (!chatTitle) return getHashedHeaderTitleAreaAnchor();
 
 	const titleLine = chatTitle.closest('.flex-1') || chatTitle.parentElement;
 	if (!titleLine) return null;
@@ -748,7 +770,7 @@ const pageLayouts = {
 			chatArea: getChatAreaRegularAnchor,
 			titleArea() {
 				const chatTitle = document.querySelector(SELECTORS.CHAT_MENU);
-				if (!chatTitle) return null;
+				if (!chatTitle) return getHashedHeaderTitleAreaAnchor();
 
 				const titleLine = chatTitle.closest('.font-base-bold, .font-base') || chatTitle.parentElement;
 				if (!titleLine) return null;
