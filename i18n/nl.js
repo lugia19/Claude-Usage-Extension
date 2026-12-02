@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['nl'] ??= {}, {
 	"card.sidebar_desktop_link": "Link naar desktopversie",
 	"card.sidebar_qol_link": "Link naar Claude QoL",
 	"card.sidebar_bug_link": "Link om bug te melden",
+	"card.sidebar_donate_link": "Doneerlink",
 	"card.section_extra_usage": "Extra gebruik",
 	"card.extra_usage_against_limit": "Afzetten tegen maandelijkse bestedingslimiet",
 	"card.section_length_display": "Gespreksstatistieken",

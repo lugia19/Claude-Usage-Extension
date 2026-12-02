@@ -87,6 +87,8 @@ if (browser.contextMenus) {
 			browser.tabs.create({
 				url: "https://ko-fi.com/lugia19"
 			});
+			// Unlocks the settings toggle for the sidebar's donate link (DONATE_CLICKED_KEY in content_utils.js).
+			setStorageValue('donateClicked', true);
 		}
 	});
 }

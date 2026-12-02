@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['vi'] ??= {}, {
 	"card.sidebar_desktop_link": "Liên kết phiên bản desktop",
 	"card.sidebar_qol_link": "Liên kết Claude QoL",
 	"card.sidebar_bug_link": "Liên kết báo lỗi",
+	"card.sidebar_donate_link": "Liên kết ủng hộ",
 	"card.section_extra_usage": "Mức sử dụng bổ sung",
 	"card.extra_usage_against_limit": "Tính theo hạn mức chi tiêu hằng tháng",
 	"card.section_length_display": "Thống kê cuộc trò chuyện",

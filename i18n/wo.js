@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['wo'] ??= {}, {
 	"card.sidebar_desktop_link": "Lëkkalekaayu sumb bu desktop",
 	"card.sidebar_qol_link": "Lëkkalekaayu Claude QoL",
 	"card.sidebar_bug_link": "Lëkkalekaay ngir yégle njuumte",
+	"card.sidebar_donate_link": "Lëkkalekaay ngir maye",
 	"card.section_extra_usage": "Jëfandikoo yu ci gën",
 	"card.extra_usage_against_limit": "Natt ko ak dayo dépense bu weer wi",
 	"card.section_length_display": "Limi waxtaan wi",

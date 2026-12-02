@@ -199,7 +199,17 @@ async function getCurrentModel(maxWait = 3000) {
 // A missing key means visible, so an empty object is the default "show everything".
 const SIDEBAR_DISPLAY_KEY = 'sidebarDisplay';
 // The non-limit keys, so the bar logic and the settings card can tell the two apart.
-const SIDEBAR_LINK_KEYS = ['desktopLink', 'qolLink', 'bugLink'];
+const SIDEBAR_LINK_KEYS = ['desktopLink', 'qolLink', 'bugLink', 'donateLink'];
+
+// Set the first time the user clicks any ko-fi link (the sidebar one or a card's button). Only then
+// does the settings modal offer to hide the sidebar's donate link.
+const DONATE_CLICKED_KEY = 'donateClicked';
+
+function trackDonateClick(link) {
+	const mark = () => browser.storage.local.set({ [DONATE_CLICKED_KEY]: true });
+	link.addEventListener('click', mark);
+	link.addEventListener('auxclick', mark); // middle-click opens it too
+}
 
 // Whether the LengthUI stats (length / cost / cached / messages left) are shown at all. Content-side
 // only, like usageSectionCollapsed: LengthUI reads it once at boot and never mounts when it's set.

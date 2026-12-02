@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ta'] ??= {}, {
 	"card.sidebar_desktop_link": "டெஸ்க்டாப் பதிப்பு இணைப்பு",
 	"card.sidebar_qol_link": "Claude QoL இணைப்பு",
 	"card.sidebar_bug_link": "பிழையைப் புகாரளிக்கும் இணைப்பு",
+	"card.sidebar_donate_link": "நன்கொடை இணைப்பு",
 	"card.section_extra_usage": "கூடுதல் பயன்பாடு",
 	"card.extra_usage_against_limit": "மாதாந்திரச் செலவு வரம்புடன் ஒப்பிடு",
 	"card.section_length_display": "உரையாடல் புள்ளிவிவரங்கள்",

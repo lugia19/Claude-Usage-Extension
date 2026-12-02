@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ny'] ??= {}, {
 	"card.sidebar_desktop_link": "Ulalo wa mtundu wa pakompyuta",
 	"card.sidebar_qol_link": "Ulalo wa Claude QoL",
 	"card.sidebar_bug_link": "Ulalo wonena vuto",
+	"card.sidebar_donate_link": "Ulalo wopereka",
 	"card.section_extra_usage": "Kagwiritsidwe kowonjezera",
 	"card.extra_usage_against_limit": "Yerekezerani ndi malire a ndalama za mwezi",
 	"card.section_length_display": "Ziwerengero za zokambirana",

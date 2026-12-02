@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['sv'] ??= {}, {
 	"card.sidebar_desktop_link": "Länk till desktopversionen",
 	"card.sidebar_qol_link": "Länk till Claude QoL",
 	"card.sidebar_bug_link": "Länk för buggrapport",
+	"card.sidebar_donate_link": "Donationslänk",
 	"card.section_extra_usage": "Extra användning",
 	"card.extra_usage_against_limit": "Mät mot månatlig utgiftsgräns",
 	"card.section_length_display": "Konversationsstatistik",

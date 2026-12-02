@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['mr'] ??= {}, {
 	"card.sidebar_desktop_link": "डेस्कटॉप आवृत्तीची लिंक",
 	"card.sidebar_qol_link": "Claude QoL लिंक",
 	"card.sidebar_bug_link": "बग नोंदवण्याची लिंक",
+	"card.sidebar_donate_link": "देणगी लिंक",
 	"card.section_extra_usage": "अतिरिक्त वापर",
 	"card.extra_usage_against_limit": "मासिक खर्च मर्यादेच्या तुलनेत मोजा",
 	"card.section_length_display": "संभाषणाची आकडेवारी",

@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ha'] ??= {}, {
 	"card.sidebar_desktop_link": "Mahaɗin sigar kwamfuta",
 	"card.sidebar_qol_link": "Mahaɗin Claude QoL",
 	"card.sidebar_bug_link": "Mahaɗin rahoton kuskure",
+	"card.sidebar_donate_link": "Hanyar bayar da gudummawa",
 	"card.section_extra_usage": "Ƙarin amfani",
 	"card.extra_usage_against_limit": "Auna bisa iyakar kashe kuɗi na wata",
 	"card.section_length_display": "Ƙididdigar tattaunawa",

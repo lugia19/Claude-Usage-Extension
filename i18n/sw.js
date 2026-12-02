@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['sw'] ??= {}, {
 	"card.sidebar_desktop_link": "Kiungo cha toleo la kompyuta",
 	"card.sidebar_qol_link": "Kiungo cha Claude QoL",
 	"card.sidebar_bug_link": "Kiungo cha kuripoti hitilafu",
+	"card.sidebar_donate_link": "Kiungo cha mchango",
 	"card.section_extra_usage": "Matumizi ya ziada",
 	"card.extra_usage_against_limit": "Pima dhidi ya kikomo cha matumizi ya kila mwezi",
 	"card.section_length_display": "Takwimu za mazungumzo",

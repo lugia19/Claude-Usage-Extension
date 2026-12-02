@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['be'] ??= {}, {
 	"card.sidebar_desktop_link": "Спасылка на версію для камп'ютара",
 	"card.sidebar_qol_link": "Спасылка на Claude QoL",
 	"card.sidebar_bug_link": "Спасылка «Паведаміць пра памылку»",
+	"card.sidebar_donate_link": "Спасылка для ахвяраванняў",
 	"card.section_extra_usage": "Дадатковае выкарыстанне",
 	"card.extra_usage_against_limit": "Лічыць адносна месячнага ліміту выдаткаў",
 	"card.section_length_display": "Статыстыка размовы",
