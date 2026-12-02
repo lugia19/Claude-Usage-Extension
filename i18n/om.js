@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['om'] ??= {}, {
 	"card.sidebar_desktop_link": "Liinkii gosa desktop",
 	"card.sidebar_qol_link": "Liinkii Claude QoL",
 	"card.sidebar_bug_link": "Liinkii dogoggora gabaasuu",
+	"card.sidebar_donate_link": "Liinkii arjoomaa",
 	"card.section_extra_usage": "Itti fayyadama dabalataa",
 	"card.extra_usage_against_limit": "Daangaa baasii ji'aa wajjin madaali",
 	"card.section_length_display": "Istaatiksii haasawaa",

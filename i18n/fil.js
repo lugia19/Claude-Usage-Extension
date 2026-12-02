@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['fil'] ??= {}, {
 	"card.sidebar_desktop_link": "Link ng desktop version",
 	"card.sidebar_qol_link": "Link ng Claude QoL",
 	"card.sidebar_bug_link": "Link para mag-report ng bug",
+	"card.sidebar_donate_link": "Link para mag-donate",
 	"card.section_extra_usage": "Extra usage",
 	"card.extra_usage_against_limit": "Sukatin batay sa buwanang spend limit",
 	"card.section_length_display": "Stats ng usapan",

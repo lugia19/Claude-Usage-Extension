@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['fi'] ??= {}, {
 	"card.sidebar_desktop_link": "Työpöytäversion linkki",
 	"card.sidebar_qol_link": "Claude QoL -linkki",
 	"card.sidebar_bug_link": "Virheilmoituslinkki",
+	"card.sidebar_donate_link": "Lahjoituslinkki",
 	"card.section_extra_usage": "Lisäkäyttö",
 	"card.extra_usage_against_limit": "Suhteuta kuukausittaiseen kulutusrajaan",
 	"card.section_length_display": "Keskustelun tilastot",

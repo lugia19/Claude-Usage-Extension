@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['yo'] ??= {}, {
 	"card.sidebar_desktop_link": "Ìjápọ̀ ẹ̀yà desktop",
 	"card.sidebar_qol_link": "Ìjápọ̀ Claude QoL",
 	"card.sidebar_bug_link": "Ìjápọ̀ ìròyìn àṣìṣe",
+	"card.sidebar_donate_link": "Ìjápọ̀ ìtọrẹ",
 	"card.section_extra_usage": "Lílò àfikún",
 	"card.extra_usage_against_limit": "Wọ̀n ọ́n sí ìdíwọ̀n ìnáwó oṣù",
 	"card.section_length_display": "Ìṣirò ìjíròrò",

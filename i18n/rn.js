@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['rn'] ??= {}, {
 	"card.sidebar_desktop_link": "Umurongo wa verisiyo ya mudasobwa",
 	"card.sidebar_qol_link": "Umurongo wa Claude QoL",
 	"card.sidebar_bug_link": "Umurongo wo kumenyesha ikosa",
+	"card.sidebar_donate_link": "Ihuza ry'imfashanyo",
 	"card.section_extra_usage": "Ikoreshwa ry'inyongera",
 	"card.extra_usage_against_limit": "Gereranya n'urugero rw'amafaranga ku kwezi",
 	"card.section_length_display": "Ibiharuro vy'ikiganiro",

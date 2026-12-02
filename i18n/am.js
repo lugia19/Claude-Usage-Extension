@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['am'] ??= {}, {
 	"card.sidebar_desktop_link": "የዴስክቶፕ ስሪት አገናኝ",
 	"card.sidebar_qol_link": "የClaude QoL አገናኝ",
 	"card.sidebar_bug_link": "ስህተት ሪፖርት ማድረጊያ አገናኝ",
+	"card.sidebar_donate_link": "የልገሳ ሊንክ",
 	"card.section_extra_usage": "ተጨማሪ አጠቃቀም",
 	"card.extra_usage_against_limit": "ከወርሃዊ የወጪ ገደብ አንጻር ለካ",
 	"card.section_length_display": "የውይይት ስታቲስቲክስ",

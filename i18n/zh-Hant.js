@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['zh-Hant'] ??= {}, {
 	"card.sidebar_desktop_link": "桌面版連結",
 	"card.sidebar_qol_link": "Claude QoL 連結",
 	"card.sidebar_bug_link": "回報錯誤連結",
+	"card.sidebar_donate_link": "捐款連結",
 	"card.section_extra_usage": "額外用量",
 	"card.extra_usage_against_limit": "以每月支出上限計算",
 	"card.section_length_display": "對話統計",

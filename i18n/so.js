@@ -88,6 +88,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['so'] ??= {}, {
 	"card.sidebar_desktop_link": "Xiriirka nooca desktop-ka",
 	"card.sidebar_qol_link": "Xiriirka Claude QoL",
 	"card.sidebar_bug_link": "Xiriirka soo sheegista cilad",
+	"card.sidebar_donate_link": "Xiriirka deeqda",
 	"card.section_extra_usage": "Isticmaal dheeraad ah",
 	"card.extra_usage_against_limit": "Ku cabbir xadka kharashka bishii",
 	"card.section_length_display": "Xogta wada-hadalka",
