@@ -410,11 +410,22 @@ function getSidebarRegularAnchor() {
 	};
 }
 
-function getSidebarDesktopAnchor() {
-	const sidebarBody = document.querySelector('.dframe-sidebar-body');
-	if (!sidebarBody) return null;
+// The dframe shell: claude.ai's current layout, on the web and in the desktop client. Its sidebar
+// used to be the <aside> itself; a layout under A/B test (issue #190, 2026-12) nests it as a <div>
+// inside a new <aside>, so match the class wherever it sits.
+function hasDframeShell() {
+	return !!document.querySelector('.dframe-sidebar');
+}
 
-	const navScroll = sidebarBody.querySelector('.dframe-nav-scroll');
+// The direct child of `parent` that holds `el`, or null.
+function childContaining(parent, el) {
+	while (el && el.parentElement !== parent) el = el.parentElement;
+	return el;
+}
+
+function getSidebarDesktopAnchor() {
+	// The scroll area is a child of the sidebar body, or (the issue #190 variant) the same element.
+	const navScroll = document.querySelector('.dframe-sidebar-body.dframe-nav-scroll, .dframe-sidebar-body .dframe-nav-scroll');
 	if (!navScroll) return null;
 
 	// Mount INSIDE the scroll area, above the recents, rather than as a fixed block above it.
@@ -426,7 +437,11 @@ function getSidebarDesktopAnchor() {
 	// so anchor on the recents block to land below the links. When the recents block isn't
 	// rendered (e.g. an account with no chats yet), the first non-extension child is the links
 	// block itself, so go after it instead; a null referenceNode appends.
-	const recents = navScroll.querySelector(':scope > .dframe-recents-by-mode');
+	// The block is found by the pinned/recents sections' testids first: both layouts have them, while
+	// the variant's nav links are loose children of the scroll area, so "after the first child" would
+	// land between two links there. The class is the fallback for a build without the testids.
+	const listSection = navScroll.querySelector('[data-testid="sidebar-pinned"], [data-testid="sidebar-recents"]');
+	const recents = childContaining(navScroll, listSection) || navScroll.querySelector(':scope > .dframe-recents-by-mode');
 	const navLinks = Array.from(navScroll.children).find(child => !child.classList.contains('ut-usage-sidebar'));
 	const referenceNode = recents || navLinks?.nextElementSibling || null;
 
@@ -463,13 +478,24 @@ function getChatAreaRegularAnchor() {
 	// failure mode (the selector walking up to the whole page column), and mounting nothing beats
 	// mounting the line at the bottom of the page.
 	const modelSelector = document.querySelector(SELECTORS.MODEL_SELECTOR);
-	if (!modelSelector) return null;
+	const toolbarRow = modelSelector?.closest('.flex.w-full.items-center');
+	if (toolbarRow && !(chatInput && toolbarRow.contains(chatInput))) {
+		return {
+			insertAfter: toolbarRow,
+			styles: { paddingLeft: '6px', paddingRight: '', paddingBottom: '' },
+		};
+	}
 
-	const toolbarRow = modelSelector.closest('.flex.w-full.items-center');
-	if (!toolbarRow || (chatInput && toolbarRow.contains(chatInput))) return null;
-
+	// The issue #190 layout variant (2026-12): the composer's classes are hashed, so neither shape
+	// above exists. Find it by testids instead: the smallest block holding both the input and the
+	// send button is the input plus its controls row, and the line goes under it, as it does in
+	// the redesigned composer.
+	const sendButton = document.querySelector('[data-testid="chat-input-send"]');
+	let inputBlock = chatInput?.parentElement;
+	while (inputBlock && sendButton && !inputBlock.contains(sendButton)) inputBlock = inputBlock.parentElement;
+	if (!inputBlock || !sendButton) return null;
 	return {
-		insertAfter: toolbarRow,
+		insertAfter: inputBlock,
 		styles: { paddingLeft: '6px', paddingRight: '', paddingBottom: '' },
 	};
 }
@@ -716,7 +742,7 @@ function getTitleAreaAnchor() {
 const pageLayouts = {
 	// Desktop client layouts (checked first — desktop has dframe-sidebar, not nav.flex)
 	desktopChat: {
-		match() { return !!document.querySelector('aside.dframe-sidebar') && !isCodePage() && !!getCurrentConversationId(); },
+		match() { return hasDframeShell() && !isCodePage() && !!getCurrentConversationId(); },
 		anchors: {
 			sidebar: getSidebarDesktopAnchor,
 			chatArea: getChatAreaRegularAnchor,
@@ -737,7 +763,7 @@ const pageLayouts = {
 		},
 	},
 	desktopCoworkHome: {
-		match() { return !!document.querySelector('aside.dframe-sidebar') && window.location.pathname === '/task/new'; },
+		match() { return hasDframeShell() && window.location.pathname === '/task/new'; },
 		anchors: {
 			sidebar: getSidebarDesktopAnchor,
 			chatArea() {
@@ -758,7 +784,7 @@ const pageLayouts = {
 		},
 	},
 	desktopHome: {
-		match() { return !!document.querySelector('aside.dframe-sidebar') && !isCodePage() && !getCurrentConversationId(); },
+		match() { return hasDframeShell() && !isCodePage() && !getCurrentConversationId(); },
 		anchors: {
 			sidebar: getSidebarDesktopAnchor,
 			chatArea: getChatAreaRegularAnchor,
@@ -778,7 +804,7 @@ const pageLayouts = {
 		anchors: {
 			sidebar() {
 				// The current /code page runs in the same dframe shell as the chat UI.
-				if (document.querySelector('aside.dframe-sidebar')) return getSidebarDesktopAnchor();
+				if (hasDframeShell()) return getSidebarDesktopAnchor();
 
 				const sidebarNav = document.querySelector('nav.flex');
 
