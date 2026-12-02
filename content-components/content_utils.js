@@ -726,21 +726,46 @@ function getDesktopTitleAreaAnchor(titleLine, headerRow) {
 
 // The issue #190 layout variant (2026-12): a single-row header, `header[data-testid="chat-header"]`,
 // whose title is a bare `h2 > button[data-action="name"]` with hashed classes and no title testid.
-// The row is fixed-height with a wide flex spacer before the page actions, so the line sits inline
-// after the title's options button rather than under the title, and truncates when the row is
-// narrow. No strip: this header has none of the .dframe-header structure it hangs from.
+// The row is fixed-height and its children are React's, so the title can't be wrapped in a column
+// with our line beneath it. Instead the line is absolute, under the title's glyphs and tucked into
+// the title button's bottom padding (as getDesktopTitleAreaAnchor does in Claude Desktop's short
+// title bar), so nothing in the row moves. It may run past the title but ends where the row's
+// spacer does, before the page actions. No strip: this header has no .dframe-header to hang from.
+const HASHED_TITLE_LINE_HEIGHT = 12;
+
 function getHashedHeaderTitleAreaAnchor() {
 	const header = document.querySelector('header[data-testid="chat-header"]');
 	const title = header?.querySelector(':scope > h2 > button[data-action="name"]');
 	if (!title) return null;
-	const titleGroup = header.querySelector(':scope > button[data-action="title"]') || title.parentElement;
+
+	const headerRect = header.getBoundingClientRect();
+	const text = title.querySelector('span') || title;
+	const textRect = text.getBoundingClientRect();
+	if (!headerRect.width || !textRect.width) return null;
+
+	// The free space before the page actions is a growing, empty child of the row; the line ends
+	// with it. Without one, it may run to the header's padding.
+	const spacer = [...header.children]
+		.filter(c => c !== title.parentElement && parseFloat(getComputedStyle(c).flexGrow) > 0)
+		.map(c => c.getBoundingClientRect())
+		.filter(r => r.width)
+		.sort((a, b) => b.width - a.width)[0];
+	const right = spacer ? spacer.right : headerRect.right - (parseFloat(getComputedStyle(header).paddingRight) || 0);
+	const left = Math.round(textRect.left - headerRect.left);
+	// Just under the glyphs, but never past the header's bottom edge.
+	const top = Math.min(Math.round(textRect.bottom - headerRect.top) - 1, Math.floor(headerRect.height) - HASHED_TITLE_LINE_HEIGHT);
+
 	return {
-		insertAfter: titleGroup,
+		parent: header,
+		referenceNode: null,
 		styles: {
 			...TITLE_AREA_STYLE_RESET,
 			...TITLE_AREA_SINGLE_LINE,
-			alignSelf: 'center',
-			marginLeft: '8px',
+			position: 'absolute',
+			top: `${top}px`,
+			left: `${left}px`,
+			lineHeight: `${HASHED_TITLE_LINE_HEIGHT}px`,
+			maxWidth: `${Math.max(0, Math.floor(right - textRect.left))}px`,
 		},
 		classes: { toggle: { 'text-text-500': true, 'bg-surface-1': false } },
 	};
