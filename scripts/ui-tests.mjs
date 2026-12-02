@@ -103,10 +103,10 @@ const checks = {
 	})()`,
 
 	sidebar: `(() => { ${PAGE_HELPERS}
-		const sidebar = document.querySelector('aside.dframe-sidebar') || document.querySelector('nav');
+		const sidebar = document.querySelector('.dframe-sidebar') || document.querySelector('nav');
 		const el = document.querySelector('.ut-usage-sidebar');
 		if (!el) return fail('not mounted', sidebar?.querySelector('a[href]') || sidebar);
-		if (!el.closest('aside.dframe-sidebar, nav')) return fail('mounted outside the sidebar', el);
+		if (!el.closest('.dframe-sidebar, nav')) return fail('mounted outside the sidebar', el);
 		if (!isVisible(el)) return fail('mounted but not visible (zero size)', el);
 		const rows = [...el.querySelectorAll('.ut-limit-row')];
 		if (!rows.some(r => /\\d+%/.test(r.innerText))) return fail('no limit row shows a percentage (' + rows.length + ' rows)', el);
