@@ -729,17 +729,26 @@ function getDesktopTitleAreaAnchor(titleLine, headerRow) {
 // The issue #190 layout variant (2026-12): a single-row header, `header[data-testid="chat-header"]`,
 // whose title is a bare `h2 > button[data-action="name"]` with hashed classes and no title testid.
 // The row is a fixed 45px and its children are React's, so there is no room for a second line under
-// the title inside it. The line gets its own band instead, directly under the header in the chat
-// column's flow, lined up with the title's glyphs: the header's own row stays as claude.ai draws it,
-// the messages start a line lower, and tracker-styles.css stretches the header's frosted backdrop
-// over the band. No strip: the band already is one.
+// the title inside it. The line gets its own band instead, right after the header in the chat
+// column's flow, lined up with the title's glyphs. A negative top margin tucks the band up into the
+// header's padding below the title button, so the bar grows by little more than the line, and
+// tracker-styles.css stretches the header's frosted backdrop down over the rest of the band (by
+// --ut-title-band-extend). No strip: the band already is one.
+const HASHED_TITLE_BAND_HEIGHT = 18; // a 16px line plus 2px below it
+
 function getHashedHeaderTitleAreaAnchor() {
 	const header = document.querySelector('header[data-testid="chat-header"]');
 	const title = header?.querySelector(':scope > h2 > button[data-action="name"]');
 	if (!title) return null;
 
+	const headerRect = header.getBoundingClientRect();
+	const titleRect = title.getBoundingClientRect();
+	if (!headerRect.height || !titleRect.height) return null;
 	const text = title.querySelector('span') || title;
-	const inset = Math.max(0, Math.round(text.getBoundingClientRect().left - header.getBoundingClientRect().left));
+	const inset = Math.max(0, Math.round(text.getBoundingClientRect().left - headerRect.left));
+	// The header's empty space under the title button, which the band moves up into.
+	const tuck = Math.max(0, Math.min(HASHED_TITLE_BAND_HEIGHT, Math.floor(headerRect.bottom - titleRect.bottom)));
+	header.style.setProperty('--ut-title-band-extend', `${HASHED_TITLE_BAND_HEIGHT - tuck}px`);
 
 	return {
 		insertAfter: header,
@@ -748,13 +757,14 @@ function getHashedHeaderTitleAreaAnchor() {
 			...TITLE_AREA_SINGLE_LINE,
 			paddingLeft: `${inset}px`,
 			paddingRight: '8px',
-			paddingBottom: '4px',
-			// Fixed, because tracker-styles.css stretches the header's backdrop down by exactly this.
+			paddingBottom: '2px',
 			boxSizing: 'border-box',
-			height: '20px',
+			height: `${HASHED_TITLE_BAND_HEIGHT}px`,
 			lineHeight: '16px',
+			marginTop: `-${tuck}px`,
 			// The message area below is pulled up under the header (a negative margin, undone by its
-			// padding) and paints an opaque background, so stack above it the way the header does.
+			// padding) and paints an opaque background, and the band overlaps the header's bottom: stack
+			// above both, the way the header does.
 			position: 'relative',
 			zIndex: '6',
 		},
