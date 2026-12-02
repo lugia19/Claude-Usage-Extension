@@ -726,49 +726,58 @@ function getDesktopTitleAreaAnchor(titleLine, headerRow) {
 	};
 }
 
-// The issue #190 layout variant (2026-12): a single-row header, `header[data-testid="chat-header"]`,
-// whose title is a bare `h2 > button[data-action="name"]` with hashed classes and no title testid.
-// The row is a fixed 45px and its children are React's, so there is no room for a second line under
-// the title inside it. The line gets its own band instead, right after the header in the chat
-// column's flow, lined up with the title's glyphs. A negative top margin tucks the band up into the
-// header's padding below the title button, so the bar grows by little more than the line, and
-// tracker-styles.css stretches the header's frosted backdrop down over the rest of the band (by
-// --ut-title-band-extend). No strip: the band already is one.
+// The issue #190 layout variant (2026-12): a single-row `[data-testid="chat-header"]` whose title is a
+// bare `h2 > button[data-action="name"]` with hashed classes and no title testid. On the web that row
+// is the chat column's <header>, a fixed 45px; in Claude Desktop it is a div in the window's title bar
+// (.dframe-chrome-bar). Its children are React's and there is no room for a second line inside it.
+//
+// So the line hangs from the row instead: its last child, absolutely positioned just under the title
+// and lined up with the title's glyphs, reaching a little below the row's bottom edge. Being inside
+// the row, it moves with the title (sidebar, resize, rename) with no tracking, and it stacks with the
+// row above the messages. It isn't in the flow, because Desktop's page area starts below the title bar
+// and clips anything reaching above it. The part below the row covers the top of the message area:
+// on the web, tracker-styles.css stretches the header's frosted backdrop down over it; on Desktop the
+// line paints the page background itself and tracker-styles.css moves the divider below it.
 const HASHED_TITLE_BAND_HEIGHT = 18; // a 16px line plus 2px below it
 
 function getHashedHeaderTitleAreaAnchor() {
-	const header = document.querySelector('header[data-testid="chat-header"]');
-	const title = header?.querySelector(':scope > h2 > button[data-action="name"]');
+	const row = document.querySelector('[data-testid="chat-header"]');
+	const title = row?.querySelector('h2 > button[data-action="name"]');
 	if (!title) return null;
 
-	const headerRect = header.getBoundingClientRect();
+	const rowRect = row.getBoundingClientRect();
 	const titleRect = title.getBoundingClientRect();
-	if (!headerRect.height || !titleRect.height) return null;
+	if (!rowRect.width || !titleRect.height) return null;
 	const text = title.querySelector('span') || title;
-	const inset = Math.max(0, Math.round(text.getBoundingClientRect().left - headerRect.left));
-	// The header's empty space under the title button, which the band moves up into.
-	const tuck = Math.max(0, Math.min(HASHED_TITLE_BAND_HEIGHT, Math.floor(headerRect.bottom - titleRect.bottom)));
-	header.style.setProperty('--ut-title-band-extend', `${HASHED_TITLE_BAND_HEIGHT - tuck}px`);
+	const inset = Math.max(0, Math.round(text.getBoundingClientRect().left - rowRect.left));
+	const top = Math.round(titleRect.bottom - rowRect.top);
+	// How far the line reaches below the row: tracker-styles.css moves the header's backdrop or the
+	// divider down by this. On the root, because on Desktop the divider isn't inside the row.
+	document.documentElement.style.setProperty('--ut-title-band-extend', `${Math.max(0, top + HASHED_TITLE_BAND_HEIGHT - Math.round(rowRect.height))}px`);
+	// The whole chat column wide, to match the divider: Desktop's row ends before the window's edge.
+	const column = document.querySelector('main[data-testid="chat-column"]')?.getBoundingClientRect();
+	const width = column?.width ? `${Math.round(column.right - rowRect.left)}px` : '100%';
+	// Desktop's title bar has no backdrop of its own to stretch over the part below it.
+	const inTitleBar = !!row.closest('.dframe-chrome-bar');
 
 	return {
-		insertAfter: header,
+		parent: row,
+		referenceNode: null,
 		styles: {
 			...TITLE_AREA_STYLE_RESET,
 			...TITLE_AREA_SINGLE_LINE,
-			paddingLeft: `${inset}px`,
-			paddingRight: '8px',
-			paddingBottom: '2px',
+			position: 'absolute',
+			top: `${top}px`,
+			left: '0',
+			width,
 			boxSizing: 'border-box',
 			height: `${HASHED_TITLE_BAND_HEIGHT}px`,
 			lineHeight: '16px',
-			marginTop: `-${tuck}px`,
-			// The message area below is pulled up under the header (a negative margin, undone by its
-			// padding) and paints an opaque background, and the band overlaps the header's bottom: stack
-			// above both, the way the header does.
-			position: 'relative',
-			zIndex: '6',
+			paddingLeft: `${inset}px`,
+			paddingRight: '8px',
+			paddingBottom: '2px',
 		},
-		classes: { toggle: { 'text-text-500': true, 'bg-surface-1': false } },
+		classes: { toggle: { 'text-text-500': true, 'bg-surface-1': inTitleBar } },
 	};
 }
 

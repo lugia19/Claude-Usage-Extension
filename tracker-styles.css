@@ -203,10 +203,16 @@
     text-align: left;
     /*padding: 0 0.5rem 0.5rem 0.5rem;*/
 }
-/* The issue #190 layout's header: our title line is a band right under it (see
-   getHashedHeaderTitleAreaAnchor). Stretch the header's frosted backdrop, divider included, down
-   over the band, so the two read as one bar and the messages scrolling beneath stay blurred. The
-   anchor sets how far, as the part of the band that sticks out below the header. */
-header[data-testid="chat-header"]:has(+ .ut-title-stats)::before {
+/* The issue #190 layout's header: our title line hangs from the title's row, reaching below its
+   bottom edge by --ut-title-band-extend (see getHashedHeaderTitleAreaAnchor).
+   Web: stretch the header's frosted backdrop, divider included, down over that part, so the two read
+   as one bar and the messages scrolling beneath stay blurred. */
+header[data-testid="chat-header"]:has(> .ut-title-stats)::before {
     bottom: calc(-1 * var(--ut-title-band-extend, 0px));
+}
+
+/* Desktop: the row is in the window's title bar, and the divider under it is the page area's own
+   ::before, drawn above everything. Move it below the line. */
+:root:has(.dframe-chrome-bar [data-testid="chat-header"] > .ut-title-stats) .dframe-content-inner::before {
+    translate: 0 var(--ut-title-band-extend, 0px);
 }
