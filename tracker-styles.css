@@ -203,3 +203,10 @@
     text-align: left;
     /*padding: 0 0.5rem 0.5rem 0.5rem;*/
 }
+/* The issue #190 layout's header: our title line is a band right under it (see
+   getHashedHeaderTitleAreaAnchor). Stretch the header's frosted backdrop, divider included, down
+   over the band, so the two read as one bar and the messages scrolling beneath stay blurred.
+   20px is the band's fixed height. */
+header[data-testid="chat-header"]:has(+ .ut-title-stats)::before {
+    bottom: -20px;
+}

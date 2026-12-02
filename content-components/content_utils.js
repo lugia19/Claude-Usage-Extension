@@ -507,6 +507,8 @@ function getChatAreaRegularAnchor() {
 const TITLE_AREA_STYLE_RESET = {
 	flexBasis: '',
 	width: '',
+	height: '',
+	boxSizing: '',
 	maxWidth: '',
 	alignSelf: '',
 	marginTop: '',
@@ -726,46 +728,35 @@ function getDesktopTitleAreaAnchor(titleLine, headerRow) {
 
 // The issue #190 layout variant (2026-12): a single-row header, `header[data-testid="chat-header"]`,
 // whose title is a bare `h2 > button[data-action="name"]` with hashed classes and no title testid.
-// The row is fixed-height and its children are React's, so the title can't be wrapped in a column
-// with our line beneath it. Instead the line is absolute, under the title's glyphs and tucked into
-// the title button's bottom padding (as getDesktopTitleAreaAnchor does in Claude Desktop's short
-// title bar), so nothing in the row moves. It may run past the title but ends where the row's
-// spacer does, before the page actions. No strip: this header has no .dframe-header to hang from.
-const HASHED_TITLE_LINE_HEIGHT = 12;
-
+// The row is a fixed 45px and its children are React's, so there is no room for a second line under
+// the title inside it. The line gets its own band instead, directly under the header in the chat
+// column's flow, lined up with the title's glyphs: the header's own row stays as claude.ai draws it,
+// the messages start a line lower, and tracker-styles.css stretches the header's frosted backdrop
+// over the band. No strip: the band already is one.
 function getHashedHeaderTitleAreaAnchor() {
 	const header = document.querySelector('header[data-testid="chat-header"]');
 	const title = header?.querySelector(':scope > h2 > button[data-action="name"]');
 	if (!title) return null;
 
-	const headerRect = header.getBoundingClientRect();
 	const text = title.querySelector('span') || title;
-	const textRect = text.getBoundingClientRect();
-	if (!headerRect.width || !textRect.width) return null;
-
-	// The free space before the page actions is a growing, empty child of the row; the line ends
-	// with it. Without one, it may run to the header's padding.
-	const spacer = [...header.children]
-		.filter(c => c !== title.parentElement && parseFloat(getComputedStyle(c).flexGrow) > 0)
-		.map(c => c.getBoundingClientRect())
-		.filter(r => r.width)
-		.sort((a, b) => b.width - a.width)[0];
-	const right = spacer ? spacer.right : headerRect.right - (parseFloat(getComputedStyle(header).paddingRight) || 0);
-	const left = Math.round(textRect.left - headerRect.left);
-	// Just under the glyphs, but never past the header's bottom edge.
-	const top = Math.min(Math.round(textRect.bottom - headerRect.top) - 1, Math.floor(headerRect.height) - HASHED_TITLE_LINE_HEIGHT);
+	const inset = Math.max(0, Math.round(text.getBoundingClientRect().left - header.getBoundingClientRect().left));
 
 	return {
-		parent: header,
-		referenceNode: null,
+		insertAfter: header,
 		styles: {
 			...TITLE_AREA_STYLE_RESET,
 			...TITLE_AREA_SINGLE_LINE,
-			position: 'absolute',
-			top: `${top}px`,
-			left: `${left}px`,
-			lineHeight: `${HASHED_TITLE_LINE_HEIGHT}px`,
-			maxWidth: `${Math.max(0, Math.floor(right - textRect.left))}px`,
+			paddingLeft: `${inset}px`,
+			paddingRight: '8px',
+			paddingBottom: '4px',
+			// Fixed, because tracker-styles.css stretches the header's backdrop down by exactly this.
+			boxSizing: 'border-box',
+			height: '20px',
+			lineHeight: '16px',
+			// The message area below is pulled up under the header (a negative margin, undone by its
+			// padding) and paints an opaque background, so stack above it the way the header does.
+			position: 'relative',
+			zIndex: '6',
 		},
 		classes: { toggle: { 'text-text-500': true, 'bg-surface-1': false } },
 	};
