@@ -156,7 +156,7 @@
 }
 
 .ut-usage-toggle:hover h3 {
-	color: hsl(var(--text-300));
+	color: var(--cds-text-secondary, hsl(var(--text-300)));
 }
 
 .ut-collapse-chevron {
@@ -182,7 +182,7 @@
 /* Stand-in for the limit bars when claude.ai reports no limits (free plan). */
 .ut-usage-notice {
     font-size: 0.75rem;
-    color: var(--text-400);
+    color: var(--cds-text-secondary, hsl(var(--text-400)));
     line-height: 1.4;
     padding: 2px 0 6px 0;
 }
@@ -194,8 +194,8 @@
 
 .ut-desktop-footer {
     font-size: 0.75rem;
-    color: var(--text-400);
-    border-top: 1px solid var(--border-400);
+    color: var(--cds-text-secondary, hsl(var(--text-400)));
+    border-top: 1px solid var(--cds-alpha-1, hsl(var(--border-400)));
     text-align: center;
 }
 
