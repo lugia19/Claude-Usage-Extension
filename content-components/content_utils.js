@@ -410,15 +410,15 @@ function getSidebarRegularAnchor() {
 	};
 }
 
-// The dframe shell: claude.ai's current layout, on the web and in the desktop client. Its sidebar
-// used to be the <aside> itself; a layout under A/B test (issue #190, 2026-12) nests it as a <div>
-// inside a new <aside>, so match the class wherever it sits.
 // The first match of `selector` that is actually shown. claude.ai's #190 layout keeps the old page
 // mounted underneath it with visibility: hidden, so a plain querySelector can land there.
 function firstVisible(selector) {
 	return [...document.querySelectorAll(selector)].find(el => el.checkVisibility({ visibilityProperty: true })) ?? null;
 }
 
+// The dframe shell: claude.ai's current layout, on the web and in the desktop client. Its sidebar
+// used to be the <aside> itself; a layout under A/B test (issue #190, 2026-12) nests it as a <div>
+// inside a new <aside>, so match the class wherever it sits.
 function hasDframeShell() {
 	return !!document.querySelector('.dframe-sidebar');
 }
@@ -749,7 +749,7 @@ function getDesktopTitleAreaAnchor(titleLine, headerRow) {
 const HASHED_TITLE_BAND_HEIGHT = TITLE_LINE_HEIGHT + 2;
 
 function getHashedHeaderTitleAreaAnchor() {
-	const row = document.querySelector('[data-testid="chat-header"]');
+	const row = firstVisible('[data-testid="chat-header"]:has(h2 > button[data-action="name"])');
 	const title = row?.querySelector('h2 > button[data-action="name"]');
 	if (!title) return null;
 
@@ -760,7 +760,7 @@ function getHashedHeaderTitleAreaAnchor() {
 	const inset = Math.max(0, Math.round(text.getBoundingClientRect().left - rowRect.left));
 	const top = Math.round(titleRect.bottom - rowRect.top);
 	// As wide as the chat column, to match the divider: Desktop's row ends before the window's edge.
-	const column = document.querySelector('main[data-testid="chat-column"]')?.getBoundingClientRect();
+	const column = firstVisible('main[data-testid="chat-column"]')?.getBoundingClientRect();
 	const width = column?.width ? `${Math.round(column.right - rowRect.left)}px` : '100%';
 
 	// Written after the reads above, and only on change: a root custom property restyles the page.
@@ -787,13 +787,14 @@ function getHashedHeaderTitleAreaAnchor() {
 			paddingRight: '8px',
 			paddingBottom: '2px',
 		},
-		// Desktop's title bar has no backdrop to stretch over the part below it.
-		classes: { toggle: { 'text-text-500': true, 'bg-surface-1': !!row.closest('.dframe-chrome-bar') } },
+		// Desktop's title bar has no backdrop to stretch over the part below it. ut-title-band scopes
+		// tracker-styles.css's rules to this anchor (they also require the row as the parent).
+		classes: { toggle: { 'text-text-500': true, 'bg-surface-1': !!row.closest('.dframe-chrome-bar'), 'ut-title-band': true } },
 	};
 }
 
 function getTitleAreaAnchor() {
-	const chatTitle = document.querySelector(SELECTORS.CHAT_MENU);
+	const chatTitle = firstVisible(SELECTORS.CHAT_MENU);
 	if (!chatTitle) return getHashedHeaderTitleAreaAnchor();
 
 	const titleLine = chatTitle.closest('.flex-1') || chatTitle.parentElement;
@@ -815,7 +816,7 @@ const pageLayouts = {
 			sidebar: getSidebarDesktopAnchor,
 			chatArea: getChatAreaRegularAnchor,
 			titleArea() {
-				const chatTitle = document.querySelector(SELECTORS.CHAT_MENU);
+				const chatTitle = firstVisible(SELECTORS.CHAT_MENU);
 				if (!chatTitle) return getHashedHeaderTitleAreaAnchor();
 
 				const titleLine = chatTitle.closest('.font-base-bold, .font-base') || chatTitle.parentElement;

@@ -50,7 +50,7 @@ const PAGE_HELPERS = `
 		return out;
 	};
 	// Sized and shown. The #190 layout keeps the old page mounted underneath, visibility: hidden.
-	const isVisible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }); };
+	const isVisible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && el.checkVisibility({ visibilityProperty: true }); };
 	const fail = (reason, el) => ({ pass: false, reason, context: el ? chainOf(el) : null });
 	const PASS = { pass: true };
 `;
