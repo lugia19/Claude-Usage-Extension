@@ -1,3 +1,3 @@
-The tracker shows up again on accounts where claude.ai is testing a new sidebar layout
-The usage line in incognito chats' title bar shows up again after a claude.ai update hid it
-Clicked a donate button? You can now hide the sidebar's donate link in the settings. Thank you!
+The conversation length and cost show up again under the chat title in claude.ai's new layout, on the web and in Claude Desktop
+Incognito chats show their length and cost again, and the usage numbers no longer read N/A
+The length no longer stays on screen after you start a new chat
