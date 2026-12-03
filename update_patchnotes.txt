@@ -1,1 +1,3 @@
-The settings window and the tracker's other popups are no longer see-through in claude.ai's new layout
+Free plan: the session limit shows again next to the weekly one
+Buttons, labels and text in the tracker's settings and popups match claude.ai's new layout again
+The free-plan notice and the desktop footer have their colors back
