@@ -175,12 +175,11 @@ class LengthUI {
 		// else, forget the header/strip decision so the next header starts with a fresh grace period.
 		if (!anchor || !('strip' in anchor)) {
 			claim.remove();
-			// The strip lives outside the title group, so it survives a navigation that tears the
-			// header down and would linger on the next page; so does the #190 layout's line, which
-			// hangs from a header row that stays mounted on /new (`outlivesTitle`). Only those, though:
-			// the legacy mobile anchor has moved the scroller's top margin onto our element, so pulling
-			// it out there would slide the messages under the header. Tracked as state rather than read
-			// off the DOM: the banner the strip sits after may already be gone by the time we look.
+			// Anchors outside the title group (`detached`: the strip, the #190 layout's header row)
+			// survive a navigation that drops the title, so the line would linger on the next page.
+			// Only those, though: the legacy mobile anchor has moved the scroller's top margin onto our
+			// element, so pulling it out there would slide the messages under the header. Tracked as
+			// state rather than read off the DOM: the anchor may already be gone by the time we look.
 			if (!anchor && this.titleMountedDetached) container.remove();
 			this.titleInStrip = false;
 			this.titleOverflowSince = null;
@@ -188,7 +187,7 @@ class LengthUI {
 				this.titleMountedDetached = false;
 				return false;
 			}
-			this.titleMountedDetached = !!(anchor.isStrip || anchor.outlivesTitle);
+			this.titleMountedDetached = !!anchor.detached;
 			return mountToAnchor(container, anchor);
 		}
 
