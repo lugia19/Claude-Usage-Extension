@@ -1,3 +1,1 @@
-The conversation length and cost show up again under the chat title in claude.ai's new layout, on the web and in Claude Desktop
-Incognito chats show their length and cost again, and the usage numbers no longer read N/A
-The length no longer stays on screen after you start a new chat
+The settings window and the tracker's other popups are no longer see-through in claude.ai's new layout
