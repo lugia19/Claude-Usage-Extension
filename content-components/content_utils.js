@@ -410,6 +410,12 @@ function getSidebarRegularAnchor() {
 	};
 }
 
+// The first match of `selector` that is actually shown. claude.ai's #190 layout keeps the old page
+// mounted underneath it with visibility: hidden, so a plain querySelector can land there.
+function firstVisible(selector) {
+	return [...document.querySelectorAll(selector)].find(el => el.checkVisibility({ visibilityProperty: true })) ?? null;
+}
+
 // The dframe shell: claude.ai's current layout, on the web and in the desktop client. Its sidebar
 // used to be the <aside> itself; a layout under A/B test (issue #190, 2026-12) nests it as a <div>
 // inside a new <aside>, so match the class wherever it sits.
@@ -507,6 +513,8 @@ function getChatAreaRegularAnchor() {
 const TITLE_AREA_STYLE_RESET = {
 	flexBasis: '',
 	width: '',
+	height: '',
+	boxSizing: '',
 	maxWidth: '',
 	alignSelf: '',
 	marginTop: '',
@@ -640,7 +648,8 @@ function getTitleStripAnchor(titleLine) {
 	const maxWidth = freeRight < column.right ? `${Math.max(0, Math.floor(freeRight - column.left - 8))}px` : '100%';
 
 	return {
-		isStrip: true,
+		// Outside the title group, so LengthUI removes it itself when the title goes.
+		detached: true,
 		parent: header,
 		referenceNode: null,
 		styles: {
@@ -724,9 +733,69 @@ function getDesktopTitleAreaAnchor(titleLine, headerRow) {
 	};
 }
 
+// The issue #190 layout variant (2026-12): a single-row `[data-testid="chat-header"]` whose title is a
+// bare `h2 > button[data-action="name"]` with hashed classes and no title testid. On the web that row
+// is the chat column's <header>, a fixed 45px; in Claude Desktop it is a div in the window's title bar
+// (.dframe-chrome-bar). Its children are React's and there is no room for a second line inside it.
+//
+// So the line hangs from the row instead: its last child, absolutely positioned just under the title
+// and lined up with the title's glyphs, reaching a little below the row's bottom edge. Being inside
+// the row, it moves with the title (sidebar, resize, rename) with no tracking, and it stacks with the
+// row above the messages. It isn't in the flow, because Desktop's page area starts below the title bar
+// and clips anything reaching above it. The part below the row covers the top of the message area:
+// on the web, tracker-styles.css stretches the header's frosted backdrop down over it; on Desktop the
+// line paints the page background itself and tracker-styles.css moves the divider below it. Both read
+// --ut-title-band-extend, set on the root because Desktop's divider isn't inside the row.
+const HASHED_TITLE_BAND_HEIGHT = TITLE_LINE_HEIGHT + 2;
+
+function getHashedHeaderTitleAreaAnchor() {
+	const row = firstVisible('[data-testid="chat-header"]:has(h2 > button[data-action="name"])');
+	const title = row?.querySelector('h2 > button[data-action="name"]');
+	if (!title) return null;
+
+	const rowRect = row.getBoundingClientRect();
+	const titleRect = title.getBoundingClientRect();
+	if (!rowRect.width || !titleRect.height) return null;
+	const text = title.querySelector('span') || title;
+	const inset = Math.max(0, Math.round(text.getBoundingClientRect().left - rowRect.left));
+	const top = Math.round(titleRect.bottom - rowRect.top);
+	// As wide as the chat column, to match the divider: Desktop's row ends before the window's edge.
+	const column = firstVisible('main[data-testid="chat-column"]')?.getBoundingClientRect();
+	const width = column?.width ? `${Math.round(column.right - rowRect.left)}px` : '100%';
+
+	// Written after the reads above, and only on change: a root custom property restyles the page.
+	const extend = `${Math.max(0, top + HASHED_TITLE_BAND_HEIGHT - Math.round(rowRect.height))}px`;
+	const rootStyle = document.documentElement.style;
+	if (rootStyle.getPropertyValue('--ut-title-band-extend') !== extend) rootStyle.setProperty('--ut-title-band-extend', extend);
+
+	return {
+		parent: row,
+		referenceNode: null,
+		// The row stays mounted when the title goes (/new): LengthUI removes the line itself.
+		detached: true,
+		styles: {
+			...TITLE_AREA_STYLE_RESET,
+			...TITLE_AREA_SINGLE_LINE,
+			position: 'absolute',
+			top: `${top}px`,
+			left: '0',
+			width,
+			boxSizing: 'border-box',
+			height: `${HASHED_TITLE_BAND_HEIGHT}px`,
+			lineHeight: `${TITLE_LINE_HEIGHT}px`,
+			paddingLeft: `${inset}px`,
+			paddingRight: '8px',
+			paddingBottom: '2px',
+		},
+		// Desktop's title bar has no backdrop to stretch over the part below it. ut-title-band scopes
+		// tracker-styles.css's rules to this anchor (they also require the row as the parent).
+		classes: { toggle: { 'text-text-500': true, 'bg-surface-1': !!row.closest('.dframe-chrome-bar'), 'ut-title-band': true } },
+	};
+}
+
 function getTitleAreaAnchor() {
-	const chatTitle = document.querySelector(SELECTORS.CHAT_MENU);
-	if (!chatTitle) return null;
+	const chatTitle = firstVisible(SELECTORS.CHAT_MENU);
+	if (!chatTitle) return getHashedHeaderTitleAreaAnchor();
 
 	const titleLine = chatTitle.closest('.flex-1') || chatTitle.parentElement;
 	if (!titleLine) return null;
@@ -742,13 +811,13 @@ function getTitleAreaAnchor() {
 const pageLayouts = {
 	// Desktop client layouts (checked first — desktop has dframe-sidebar, not nav.flex)
 	desktopChat: {
-		match() { return hasDframeShell() && !isCodePage() && !!getCurrentConversationId(); },
+		match() { return hasDframeShell() && !isCodePage() && !isIncognito() && !!getCurrentConversationId(); },
 		anchors: {
 			sidebar: getSidebarDesktopAnchor,
 			chatArea: getChatAreaRegularAnchor,
 			titleArea() {
-				const chatTitle = document.querySelector(SELECTORS.CHAT_MENU);
-				if (!chatTitle) return null;
+				const chatTitle = firstVisible(SELECTORS.CHAT_MENU);
+				if (!chatTitle) return getHashedHeaderTitleAreaAnchor();
 
 				const titleLine = chatTitle.closest('.font-base-bold, .font-base') || chatTitle.parentElement;
 				if (!titleLine) return null;
@@ -853,22 +922,30 @@ const pageLayouts = {
 		},
 	},
 	incognitoConversation: {
-		// Incognito conversations have no convID in the URL and a special sessionStorage key for it instead, but otherwise behave like regular chats.
+		// Incognito chats behave like regular chats, but in their own full-screen page.
 		match() { return isIncognito(); },
 		anchors: {
 			sidebar: getSidebarRegularAnchor,
 			chatArea: getChatAreaRegularAnchor,
 			titleArea() {
-				// The label sits in the fixed title bar. Matched structurally rather than by
+				// The issue #190 layout's bar: the incognito frame, an icon, the label as a bare text
+				// node, then the exit button. Sit just before the button (after the label); the bar's
+				// gap spaces us.
+				const exitButton = firstVisible('[data-testid="incognito-frame"] > button[data-leaves-incognito]');
+				// Otherwise the label in the fixed title bar. Matched structurally rather than by
 				// its text: the layout is already gated on isIncognito(), and the English
 				// label breaks every other locale. The type class was text-sm; the current
 				// bar uses text-body-medium. The old class stays for clients still on it.
-				const label = document.querySelector('.fixed.draggable > .text-body-medium.select-none')
-					|| document.querySelector('.fixed.draggable > .text-sm.select-none');
-				if (!label) return null;
+				// Claude Desktop nests it in an icon + label group, centred in its title bar.
+				const label = !exitButton && firstVisible(
+					'.fixed.draggable > .text-body-medium.select-none, .fixed.draggable > .text-sm.select-none, .draggable .text-on-primary > .text-body-medium.select-none'
+				);
+				const position = exitButton ? { parent: exitButton.parentElement, referenceNode: exitButton }
+					: label ? { insertAfter: label } : null;
+				if (!position) return null;
 
 				return {
-					insertAfter: label,
+					...position,
 					styles: {
 						...TITLE_AREA_STYLE_RESET,
 						// That bar is a fixed-height, nowrap flex row with room to spare, so sit
