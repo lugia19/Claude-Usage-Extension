@@ -88,7 +88,8 @@
 
 		let match;
 		try {
-			match = COMPLETION_RE.exec(net.getFetchUrl(args[0]).split('?')[0]);
+			// Fragment too: a send is .../completion#send (2026-12), and the regex is anchored.
+			match = COMPLETION_RE.exec(net.getFetchUrl(args[0]).split(/[?#]/, 1)[0]);
 		} catch (e) {
 			return response;
 		}
