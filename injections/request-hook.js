@@ -215,7 +215,7 @@
 		let url, path;
 		try {
 			url = net.getFetchUrl(args[0]);
-			path = url.split('?', 1)[0];
+			path = url.split(/[?#]/, 1)[0]; // a send is .../completion#send (2026-12)
 		} catch (e) {
 			return prevFetch.apply(this, args);
 		}
