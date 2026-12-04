@@ -169,6 +169,13 @@
 	transition: opacity 150ms, transform 150ms;
 }
 
+/* claude.ai's phone sidebar (aside[data-whole]) fixes every div directly in the nav at one row's
+   height (44u), which clipped the bars and spilled the links over the chat list. Hashed host CSS
+   with a (0,2,2) selector, so a specificity race isn't worth it: just take the height back. */
+.ut-usage-sidebar {
+	height: auto !important;
+}
+
 .ut-usage-sidebar:hover .ut-collapse-chevron,
 .ut-usage-toggle:focus-visible .ut-collapse-chevron,
 .ut-usage-sidebar.ut-collapsed .ut-collapse-chevron {
@@ -199,9 +206,11 @@
     text-align: center;
 }
 
+/* No divider between the sidebar links. The rule above's border never rendered until #198 gave it a
+   color claude.ai still defines, and then it drew a line under every link. The card footer keeps it. */
 .ut-desktop-footer.ut-sidebar-footer {
     text-align: left;
-    /*padding: 0 0.5rem 0.5rem 0.5rem;*/
+    border-top: none;
 }
 /* The issue #190 layout's title line hangs below the header row (see getHashedHeaderTitleAreaAnchor).
    Web: stretch the header's frosted backdrop, divider included, down over it. */
