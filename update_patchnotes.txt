@@ -1,3 +1,1 @@
-Session usage shows again on accounts still on claude.ai's older chat layout (free plan included), after claude.ai changed the address messages are sent to
-Phones: the sidebar usage block no longer overlaps the chat list
-Removed the stray divider lines under the sidebar links
+Conversation length, cost and the "Cached for" timer update after each reply again on accounts with claude.ai's new chat experience, after claude.ai changed how it streams replies
