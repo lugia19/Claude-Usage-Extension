@@ -421,8 +421,9 @@ class LengthUI {
 		const currentModel = this.effectiveModel();
 
 		// No limits reported at all (the free plan) - there is nothing to divide the cost into, and
-		// a lone "Messages left: N/A" beside the hidden usage bar reads as breakage. Drop it.
-		if (usageData?.hasNoReportedUsage()) {
+		// a lone "Messages left: N/A" beside the hidden usage bar reads as breakage. Drop it. Same for
+		// a free account still waiting on its session: the free plan has no weekly cap to estimate from.
+		if (usageData?.hasNoReportedUsage() || usageData?.isAwaitingFreeSession()) {
 			estimate.innerHTML = '';
 			return;
 		}

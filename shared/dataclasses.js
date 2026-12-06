@@ -300,10 +300,21 @@ export class UsageData {
 	// 2026-11: /usage reports five_hour null and no `session` entry, only the weekly ones.
 	// Decided by what /usage reports, never by tier, so a plan that gains or loses the session limit
 	// just works.
+	// The free plan is the exception: it has a session limit, but /usage never reports it (at most
+	// `weekly_all`, issue #197), so it only appears once a message's stream has carried it. Until
+	// then the weekly limit must not stand in for it as if this were Ultra.
 	getPrimaryLimit(model) {
 		const session = this.limits.session;
 		if (session) return { key: 'session', ...session };
+		if (this.isAwaitingFreeSession()) return null;
 		return this.getBindingWeeklyLimit(model);
+	}
+
+	// A free account with no session figure yet: no message in the current window (or since the
+	// stream snapshot lapsed). Derived rather than stamped, because the content scripts' stream
+	// partial writes limits.session directly and must clear this the moment it does.
+	isAwaitingFreeSession() {
+		return this.subscriptionTier === 'claude_free' && !this.limits.session;
 	}
 
 	// Countdown info for a limit key (the stat line's primary limit).

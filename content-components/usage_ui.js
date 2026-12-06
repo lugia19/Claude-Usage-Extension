@@ -176,7 +176,9 @@ class UsageSection {
 	// settings also empties the container, and that user must not be told the server reports
 	// nothing. Appended last so it can never land between bars.
 	renderNotice(usageData) {
-		if (!usageData.hasNoReportedUsage()) {
+		// A free account that /usage gives only a weekly limit still needs the hint: the session is
+		// what it is missing, and only a message brings it.
+		if (!usageData.hasNoReportedUsage() && !usageData.isAwaitingFreeSession()) {
 			if (this.notice) {
 				this.notice.remove();
 				this.notice = null;
@@ -187,8 +189,10 @@ class UsageSection {
 		if (!this.notice) {
 			this.notice = document.createElement('div');
 			this.notice.className = 'ut-usage-notice text-text-400 text-xs';
-			this.elements.barsContainer.appendChild(this.notice);
 		}
+		// Re-appended every render: the free plan can show bars alongside it, and renderAll re-appends
+		// those rows, which would otherwise push the notice above them.
+		this.elements.barsContainer.appendChild(this.notice);
 
 		this.notice.replaceChildren();
 
