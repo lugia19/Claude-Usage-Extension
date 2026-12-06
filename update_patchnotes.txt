@@ -1,1 +1,1 @@
-Conversation length, cost and the "Cached for" timer update after each reply again on accounts with claude.ai's new chat experience, after claude.ai changed how it streams replies
+Free plan: the sidebar again says to send a message when your session usage isn't known yet, instead of showing the weekly limit in its place
