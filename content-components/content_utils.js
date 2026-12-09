@@ -440,22 +440,23 @@ function getSidebarDesktopAnchor() {
 	// bottom tray, with no way to scroll any of it back. Inside, everything scrolls together.
 	// shrink-0 keeps the bars at full height instead of being squashed by the flex column.
 	// The Projects/Artifacts/... links now sit inside the scroll area too, ahead of the recents,
-	// so anchor on the recents block to land below the links. When the recents block isn't
-	// rendered (e.g. an account with no chats yet), the first non-extension child is the links
-	// block itself, so go after it instead; a null referenceNode appends.
+	// so anchor on the recents block to land below the links.
 	// The block is found by the pinned/recents sections' testids first: both layouts have them, while
-	// the variant's nav links are loose children of the scroll area, so "after the first child" would
-	// land between two links there. The class is the fallback for a build without the testids.
+	// the variant's nav links are loose children of the scroll area. The class is the fallback for a
+	// build without the testids.
 	const listSection = navScroll.querySelector('[data-testid="sidebar-pinned"], [data-testid="sidebar-recents"]');
 	const recents = childContaining(navScroll, listSection) || navScroll.querySelector(':scope > .dframe-recents-by-mode');
-	const navLinks = Array.from(navScroll.children).find(child => !child.classList.contains('ut-usage-sidebar'));
-	const referenceNode = recents || navLinks?.nextElementSibling || null;
+	if (recents) return { parent: navScroll, referenceNode: recents, classes: { add: ['shrink-0'] } };
 
-	return {
-		parent: navScroll,
-		referenceNode,
-		classes: { add: ['shrink-0'] },
-	};
+	// No recents block (an account with no chats yet, or a build without the testids: QoL issue #126):
+	// go after the last nav row. The variant's rows are loose children (New and Search are links or
+	// buttons, the rest wrap a link), so "after the first child" would land between New and Search.
+	// In the older layout the links share one block, which is then the first child.
+	const children = Array.from(navScroll.children).filter(child => !child.classList.contains('ut-usage-sidebar'));
+	const lastNavRow = children.findLast(child => child.matches('a[href], button') || child.querySelector(':scope > a[href]'))
+		|| children[0];
+	if (!lastNavRow) return { parent: navScroll, referenceNode: null, classes: { add: ['shrink-0'] } };
+	return { parent: navScroll, insertAfter: lastNavRow, classes: { add: ['shrink-0'] } };
 }
 
 function getChatAreaRegularAnchor() {
@@ -466,7 +467,8 @@ function getChatAreaRegularAnchor() {
 	// closest() from the picker walks past the box and false-matches the whole page column,
 	// stranding the stat line at the bottom of the page. Resolve from the input instead and sit
 	// after the flow child, which stacks the line inside the box beneath the input in both views.
-	// claude.ai/code's composer is the same box around its own input.
+	// claude.ai/code's composer is the same box around its own input. paddingTop keeps the weekly
+	// marker's triangle (8px above the bar) off the controls row's buttons (Chat/Cowork on Free).
 	// The box is matched by its `rounded-composer` shape, not its colour: the background token
 	// changed from bg-surface-3 to bg-surface-popover (2026-11) and hid the line. bg-surface-3 is
 	// kept for clients still on the older build.
@@ -475,7 +477,7 @@ function getChatAreaRegularAnchor() {
 	if (composerFlowChild) {
 		return {
 			insertAfter: composerFlowChild,
-			styles: { paddingLeft: '6px', paddingRight: '', paddingBottom: '' },
+			styles: { paddingLeft: '6px', paddingRight: '', paddingBottom: '', paddingTop: '4px' },
 		};
 	}
 
@@ -488,7 +490,7 @@ function getChatAreaRegularAnchor() {
 	if (toolbarRow && !(chatInput && toolbarRow.contains(chatInput))) {
 		return {
 			insertAfter: toolbarRow,
-			styles: { paddingLeft: '6px', paddingRight: '', paddingBottom: '' },
+			styles: { paddingLeft: '6px', paddingRight: '', paddingBottom: '', paddingTop: '4px' },
 		};
 	}
 
@@ -502,7 +504,7 @@ function getChatAreaRegularAnchor() {
 	if (!inputBlock || !sendButton) return null;
 	return {
 		insertAfter: inputBlock,
-		styles: { paddingLeft: '6px', paddingRight: '', paddingBottom: '' },
+		styles: { paddingLeft: '6px', paddingRight: '', paddingBottom: '', paddingTop: '4px' },
 	};
 }
 
