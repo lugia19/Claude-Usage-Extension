@@ -456,7 +456,7 @@ function getSidebarDesktopAnchor() {
 	const lastNavRow = children.findLast(child => child.matches('a[href], button') || child.querySelector(':scope > a[href]'))
 		|| children[0];
 	if (!lastNavRow) return { parent: navScroll, referenceNode: null, classes: { add: ['shrink-0'] } };
-	return { insertAfter: lastNavRow, classes: { add: ['shrink-0'] } };
+	return { parent: navScroll, insertAfter: lastNavRow, classes: { add: ['shrink-0'] } };
 }
 
 function getChatAreaRegularAnchor() {
