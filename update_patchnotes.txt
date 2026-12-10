@@ -1,3 +1,1 @@
-The sidebar usage bars line up with the rest of the sidebar again, after a claude.ai style change pushed them to the left
-The sidebar usage block stays below the sidebar links (Projects, Artifacts...) on claude.ai layouts where it ended up between New and Search
-Free plan: the weekly marker on the bar under the message box no longer touches the Chat/Cowork buttons
+The sidebar usage bars show again in claude.ai's new sidebar, which some accounts have started to get. They were being placed in the old, hidden sidebar (thanks to vjymisal0 for the fix)
