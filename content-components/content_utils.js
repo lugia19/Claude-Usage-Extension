@@ -430,6 +430,15 @@ function childContaining(parent, el) {
 }
 
 function getSidebarDesktopAnchor() {
+	// The kf-nav sidebar (2026-12): the dframe <aside> stays mounted but display: none, and the
+	// visible sidebar is .kf-nav, whose rows column holds Pinned, Sections and Recents (.kn-history).
+	// Sit above the recents, as in the dframe layout.
+	const kfRows = firstVisible('.kf-nav .kf-rows');
+	if (kfRows) {
+		const recents = kfRows.querySelector(':scope > .kn-history');
+		return { parent: kfRows, referenceNode: recents, classes: { add: ['shrink-0'] } };
+	}
+
 	// The scroll area is a child of the sidebar body, or (the issue #190 variant) the same element.
 	const navScroll = document.querySelector('.dframe-sidebar-body.dframe-nav-scroll, .dframe-sidebar-body .dframe-nav-scroll');
 	if (!navScroll) return null;
