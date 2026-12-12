@@ -3,6 +3,7 @@
 // Constants
 const BLUE_HIGHLIGHT = "#2c84db";
 const RED_WARNING = "#de2929";
+const AMBER_WARNING = "#f59e0b";
 const SUCCESS_GREEN = "#22c55e";
 
 const SELECTORS = {
@@ -262,26 +263,21 @@ function getResetTimeHTML(timeInfo) {
 		return `${prefix} <span>${localize('reset.not_set')}</span>`;
 	}
 
-	const now = Date.now();
-	const diff = timeInfo.timestamp - now;
+	return `${prefix} <span style="color: ${BLUE_HIGHLIGHT}">${formatCountdown(timeInfo.timestamp)}</span>`;
+}
 
-	// Convert to seconds and round to nearest minute
-	const totalMinutes = Math.round(diff / (1000 * 60));
-
-	if (totalMinutes === 0) {
-		return `${prefix} <span style="color: ${BLUE_HIGHLIGHT}">${localize('reset.under_1m')}</span>`;
-	}
+// Time from now until `timestamp`, to the minute: "1d 4h", "2h 5m", "12m", or "<1m".
+function formatCountdown(timestamp) {
+	const totalMinutes = Math.round((timestamp - Date.now()) / (1000 * 60));
+	if (totalMinutes <= 0) return localize('reset.under_1m');
 
 	const hours = Math.floor(totalMinutes / 60);
 	const minutes = totalMinutes % 60;
 
 	// Days only matter for a weekly countdown (the stat line on a plan with no session limit).
-	let timeString;
-	if (hours >= 24) timeString = localize('time.dh', { d: Math.floor(hours / 24), h: hours % 24 });
-	else if (hours > 0) timeString = localize('time.hm', { h: hours, m: minutes });
-	else timeString = localize('time.m', { m: totalMinutes });
-
-	return `${prefix} <span style="color: ${BLUE_HIGHLIGHT}">${timeString}</span>`;
+	if (hours >= 24) return localize('time.dh', { d: Math.floor(hours / 24), h: hours % 24 });
+	if (hours > 0) return localize('time.hm', { h: hours, m: minutes });
+	return localize('time.m', { m: totalMinutes });
 }
 
 // Progress bar component
@@ -317,29 +313,28 @@ class ProgressBar {
 		this.tooltip.updateText(localize('usage.bar_credits', { used: fmtNum(total), total: fmtNum(maxTokens), pct: percentage.toFixed(1) }));
 	}
 
+	// The pace marker: where usage would be if the window were spent evenly (see
+	// UsageData.getWindowElapsed). A tick through the track, like claude.ai's usage page draws.
 	setMarker(percentage, label) {
 		if (!this.marker) {
 			this.marker = document.createElement('div');
-			this.marker.className = 'ut-weekly-marker';
-			this.marker.style.setProperty('--marker-color', RED_WARNING);
-			this.container.style.paddingTop = '10px';
-			this.container.style.marginTop = '-10px';
+			this.marker.className = 'ut-pace-marker';
 			this.container.appendChild(this.marker);
-
-			this.marker.style.cursor = 'help';
 			this.markerTooltip = createClaudeTooltip(this.marker, '');
 		}
-		this.marker.style.left = `${Math.min(percentage, 100)}%`;
+		// Called every second; a weekly window moves far less than a pixel a tick, so only write
+		// what visibly changed.
+		const left = `${Math.min(percentage, 100).toFixed(1)}%`;
+		if (this.marker.style.left !== left) this.marker.style.left = left;
 		this.marker.style.display = 'block';
-		if (label) this.markerTooltip.updateText(label);
+		if (label && label !== this.markerLabel) {
+			this.markerLabel = label;
+			this.markerTooltip.updateText(label);
+		}
 	}
 
 	clearMarker() {
-		if (this.marker) {
-			this.marker.style.display = 'none';
-			this.container.style.paddingTop = '';
-			this.container.style.marginTop = '';
-		}
+		if (this.marker) this.marker.style.display = 'none';
 	}
 }
 
@@ -476,8 +471,8 @@ function getChatAreaRegularAnchor() {
 	// closest() from the picker walks past the box and false-matches the whole page column,
 	// stranding the stat line at the bottom of the page. Resolve from the input instead and sit
 	// after the flow child, which stacks the line inside the box beneath the input in both views.
-	// claude.ai/code's composer is the same box around its own input. paddingTop keeps the weekly
-	// marker's triangle (8px above the bar) off the controls row's buttons (Chat/Cowork on Free).
+	// claude.ai/code's composer is the same box around its own input. paddingTop keeps the pace
+	// marker's tick (3px above the bar) off the controls row's buttons (Chat/Cowork on Free).
 	// The box is matched by its `rounded-composer` shape, not its colour: the background token
 	// changed from bg-surface-3 to bg-surface-popover (2026-11) and hid the line. bg-surface-3 is
 	// kept for clients still on the older build.
