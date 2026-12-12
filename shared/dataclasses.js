@@ -88,12 +88,13 @@ export function defaultModelForTier(subscriptionTier) {
 
 // Window length of each limit, for the pace marker. Same figures claude.ai's usage page uses
 // (session 300 min, weekly 10080 min); extra usage has no window.
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const LIMIT_WINDOW_MS = {
 	session: 5 * 60 * 60 * 1000,
-	weekly: 7 * 24 * 60 * 60 * 1000,
-	sonnetWeekly: 7 * 24 * 60 * 60 * 1000,
-	opusWeekly: 7 * 24 * 60 * 60 * 1000,
-	fableWeekly: 7 * 24 * 60 * 60 * 1000,
+	weekly: WEEK_MS,
+	sonnetWeekly: WEEK_MS,
+	opusWeekly: WEEK_MS,
+	fableWeekly: WEEK_MS,
 };
 
 export class UsageData {
@@ -221,15 +222,21 @@ export class UsageData {
 		return pct >= 1 && pct <= 100 ? pct : null;
 	}
 
-	// When the weekly limit runs out at the current pace, if before its reset (heads_up); else null.
-	getRunOutAt() {
-		return this.pace?.state === 'heads_up' && this.pace.runsOutAt ? this.pace.runsOutAt : null;
-	}
-
-	// The server projects the week will last: every state but heads_up and limit_hit. Null pace
-	// (not reported) is neither on track nor not.
-	isOnTrack() {
-		return !!this.pace && !['heads_up', 'limit_hit'].includes(this.pace.state);
+	// What the composer's stat line says about running out, for this model:
+	//   { kind: 'credits' }         spending usage credits: messages the balance covers
+	//   { kind: 'runOut', at }      claude.ai projects the week runs out at `at`, before its reset
+	//   { kind: 'onTrack' }         claude.ai projects the week lasts
+	//   null                        nothing: a limit is already hit (the reset timer says when it
+	//                               comes back), the model is credit-funded with no credits left
+	//                               (the plan's pace says nothing about it), or no pace was sent
+	getStatOutlook(modelName) {
+		if (this.isSpendingCredits(modelName) && this.hasExtraUsage()) return { kind: 'credits' };
+		if (!this.pace || this.isLimitHit(modelName) || this.isModelCreditFunded(modelName)) return null;
+		switch (this.pace.state) {
+			case 'limit_hit': return null;
+			case 'heads_up': return this.pace.runsOutAt ? { kind: 'runOut', at: this.pace.runsOutAt } : null;
+			default: return { kind: 'onTrack' };
+		}
 	}
 
 	// Get all active limits for sidebar display
@@ -257,7 +264,8 @@ export class UsageData {
 		return this.getActiveLimits().length === 0 && !this.hasExtraUsageConfigured();
 	}
 
-	// For chat area: most constraining weekly-type limit (for marker)
+	// Most constraining weekly-type limit for a model: the stat line's limit on a plan with no
+	// session limit (getPrimaryLimit), and part of "is a limit this model draws on hit" (isLimitHit).
 	// model: optional model name string (e.g. "Sonnet", "Opus") to filter relevant limits
 	getBindingWeeklyLimit(model) {
 		const keys = ['weekly'];

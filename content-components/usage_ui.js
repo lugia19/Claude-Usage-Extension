@@ -112,7 +112,7 @@ class UsageSection {
 				barsContainer.appendChild(barElements.row);
 			}
 
-			const { percentage, resetTime, progressBar } = barElements;
+			const { percentage, progressBar } = barElements;
 
 			progressBar.updateProgress(limit.percentage, 100);
 
@@ -130,8 +130,6 @@ class UsageSection {
 			percentage.textContent = `${limit.percentage.toFixed(0)}%`;
 			percentage.style.color = color;
 
-			resetTime.innerHTML = this.formatResetTime(limit.resetsAt);
-			renderPaceMarker(progressBar, usageData, limit.key);
 		}
 
 		// Extra usage bar (shown whenever extra usage is set up, even before limits are maxed —
@@ -178,6 +176,7 @@ class UsageSection {
 			barsContainer.appendChild(this.limitBars.get(key).row);
 		}
 
+		this.renderResetTimes(usageData);
 		this.renderNotice(usageData);
 	}
 
@@ -236,21 +235,8 @@ class UsageSection {
 
 	formatResetTime(timestamp) {
 		if (!timestamp) return '';
-		const diff = timestamp - Date.now();
-		if (diff <= 0) return `<span style="color: ${SUCCESS_GREEN}">${localize('common.resetting')}</span>`;
-
-		const hours = Math.floor(diff / (1000 * 60 * 60));
-		const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-
-		if (hours >= 24) {
-			const days = Math.floor(hours / 24);
-			const remainingHours = hours % 24;
-			return `⏱ ${localize('time.dh', { d: days, h: remainingHours })}`;
-		}
-		if (hours === 0) {
-			return `⏱ ${localize('time.m', { m: minutes })}`;
-		}
-		return `⏱ ${localize('time.hm', { h: hours, m: minutes })}`;
+		if (timestamp <= Date.now()) return `<span style="color: ${SUCCESS_GREEN}">${localize('common.resetting')}</span>`;
+		return `⏱ ${formatCountdown(timestamp)}`;
 	}
 
 	renderResetTimes(usageData) {
@@ -717,7 +703,7 @@ class UsageUI {
 		if (!usageData) return;
 
 		// Read the picker directly rather than this.state.currentModel, which stays null until
-		// checkModelChange() first polls (up to 1s after mount). 
+		// checkModelChange() first polls (up to 1s after mount).
 		const modelSelector = document.querySelector(SELECTORS.MODEL_SELECTOR);
 		const modelName = modelSelector?.textContent?.trim() || null;
 
@@ -725,12 +711,16 @@ class UsageUI {
 		// setChatUsageVisible() and renderResetTimes() as well, so all three agree on it.
 		const primary = usageData.getPrimaryLimit(modelName);
 		this.chatPrimaryKey = primary?.key ?? null;
+		// The limit the chat bar's pace marker follows, also read by the per-second tick
+		// (renderResetTimes); null whenever the bar carries no marker.
+		this.chatMarkerKey = null;
 
 		// Nothing to price this against (the free plan, where /usage reports no limits at all).
 		// Returning here without touching the DOM would leave whatever was last written on screen:
 		// that is how a free account ended up showing a stale "Session: 2%" - set by an SSE partial
 		// a moment earlier - next to "Reset in: Not set". Hide the usage half outright instead.
-		const hasUsage = !!primary || usageData.isSpendingCredits(modelName);
+		const showsCredits = usageData.isSpendingCredits(modelName);
+		const hasUsage = !!primary || showsCredits;
 		this.setChatUsageVisible(hasUsage);
 		if (!hasUsage) return;
 
@@ -742,8 +732,7 @@ class UsageUI {
 		// Show extra usage instead of the session bar whenever credits are what's being spent —
 		// either the plan limits are maxed, or the selected model is credit-funded (e.g. Fable
 		// on a tier where it has no plan-scoped weekly limit).
-		this.chatShowsCredits = usageData.isSpendingCredits(modelName);
-		if (this.chatShowsCredits) {
+		if (showsCredits) {
 			const effectiveTotal = usageData.getExtraUsageEffectiveTotal();
 			const used = usageData.extraUsage.usedCredits;
 			const pct = effectiveTotal > 0 ? (used / effectiveTotal) * 100 : 0;
@@ -758,7 +747,7 @@ class UsageUI {
 				const usedDollars = (used / 100).toFixed(2);
 				const totalDollars = (effectiveTotal / 100).toFixed(2);
 				progressBar.tooltip.updateText(localize('usage.tooltip_dollars', { used: usedDollars, total: totalDollars }));
-				progressBar.clearMarker();
+				progressBar.clearMarker(); // a credits bar has no window
 			}
 
 			// Show the primary limit's reset time (still relevant — when it resets, the user goes back
@@ -790,6 +779,7 @@ class UsageUI {
 				progressBar.tooltip.updateText(localize('usage.tooltip_pct_used', { pct: pct.toFixed(0) }));
 			}
 
+			this.chatMarkerKey = primary.key;
 			renderPaceMarker(progressBar, usageData, primary.key);
 		}
 
@@ -809,10 +799,7 @@ class UsageUI {
 		if (!this.chatPrimaryKey) return;
 		const { resetDisplay, progressBar } = this.elements.chat;
 		resetDisplay.innerHTML = getResetTimeHTML(usageData.getResetInfo(this.chatPrimaryKey));
-		// Not while the bar shows extra usage instead: renderChatArea() cleared the marker for that.
-		if (progressBar && !isMobileLayout() && !this.chatShowsCredits) {
-			renderPaceMarker(progressBar, usageData, this.chatPrimaryKey);
-		}
+		if (progressBar && this.chatMarkerKey) renderPaceMarker(progressBar, usageData, this.chatMarkerKey);
 	}
 
 	// ========== MESSAGE HANDLERS ==========

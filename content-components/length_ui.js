@@ -17,6 +17,7 @@ class LengthUI {
 			currentEffortLabel: null,
 			nextMessageCost: null,
 			cachedUntilTimestamp: null,
+			runOutAt: null, // the shown "Run out in" target, while there is one (see renderEstimate)
 			mobileLayout: null,
 		};
 
@@ -161,7 +162,7 @@ class LengthUI {
 			max: createClaudeTooltip(titleArea.max, ''), // its text depends on the chat: see renderCostAndLength
 			cost: createClaudeTooltip(titleArea.cost, localize('length.tooltip_cost')),
 			cached: createClaudeTooltip(titleArea.cached, localize('length.tooltip_cached')),
-			estimate: createClaudeTooltip(statLine.estimate, localize('length.tooltip_estimate')),
+			estimate: createClaudeTooltip(statLine.estimate, ''), // its text depends on what's shown: see renderEstimate
 		};
 	}
 
@@ -411,53 +412,52 @@ class LengthUI {
 
 	renderEstimate() {
 		const { estimate } = this.elements.statLine;
-
-		if (isCodePage()) {
-			estimate.innerHTML = '';
-			return;
-		}
-
-		const { usageData, conversationData, currentModelVersion, currentEffortLabel } = this.state;
+		const { usageData } = this.state;
 		const currentModel = this.effectiveModel();
-		this.showingRunOut = false;
 
-		if (!usageData) {
-			estimate.innerHTML = '';
-			return;
-		}
+		// On /code there is no message to price and the usage line stands alone.
+		const outlook = isCodePage() || !usageData ? null : usageData.getStatOutlook(currentModel);
+		// The countdown ticks on its own (renderRunOutCountdown); every other state is static.
+		this.state.runOutAt = outlook?.kind === 'runOut' ? outlook.at : null;
+		const tooltip = this.elements.tooltips.estimate;
 
-		// Spending usage credits: how many messages the remaining balance buys at this conversation's
-		// cost. Real figures on both sides (balance, priced message), unlike a plan-limit estimate.
-		if (usageData.isSpendingCredits(currentModel) && usageData.hasExtraUsage()) {
-			const msgPrefix = isMobileLayout() ? localize('length.msgs_left_mobile') : localize('length.msgs_left_desktop');
-			this.elements.tooltips.estimate.updateText(localize('length.tooltip_estimate'));
-			const costPerMessageDollars = conversationData && getCurrentConversationId()
-				? this.extraUsageDollars(conversationData, currentModel, currentModelVersion, currentEffortLabel)
-				: 0;
-			estimate.innerHTML = costPerMessageDollars > 0
-				? `${msgPrefix} ${this.messagesLeftHTML(usageData.getExtraUsageRemaining() / 100 / costPerMessageDollars)}`
-				: `${msgPrefix} <span>${localize('common.na')}</span>`;
-			return;
+		switch (outlook?.kind) {
+			case 'credits':
+				tooltip.updateText(localize('length.tooltip_estimate'));
+				estimate.innerHTML = this.creditsMessagesLeftHTML(currentModel);
+				return;
+			case 'runOut':
+				tooltip.updateText(localize('length.tooltip_run_out'));
+				estimate.innerHTML = `${localize('length.run_out_prefix')} <span class="ut-runout-time" style="color: ${RED_WARNING}">${formatCountdown(outlook.at)}</span>`;
+				return;
+			case 'onTrack':
+				tooltip.updateText(localize('length.tooltip_on_track'));
+				estimate.innerHTML = `<span style="color: ${SUCCESS_GREEN}">${localize('length.on_track')}</span>`;
+				return;
+			default:
+				estimate.innerHTML = '';
 		}
+	}
 
-		// Otherwise claude.ai's own weekly pace projection (/usage?pace=1). Nothing when a limit is
-		// already hit - the reset timer says when it comes back - or when the server sent no pace. Nor
-		// for a credit-funded model with no credits left: the plan's pace says nothing about it.
-		const runOutAt = usageData.getRunOutAt();
-		if (usageData.isLimitHit(currentModel) || usageData.isModelCreditFunded(currentModel) ||
-			(!runOutAt && !usageData.isOnTrack())) {
-			estimate.innerHTML = '';
-			return;
-		}
-		if (runOutAt) {
-			// Ticks with the update loop, which re-renders while this is set.
-			this.showingRunOut = true;
-			this.elements.tooltips.estimate.updateText(localize('length.tooltip_run_out'));
-			estimate.innerHTML = `${localize('length.run_out_prefix')} <span style="color: ${RED_WARNING}">${formatCountdown(runOutAt)}</span>`;
-			return;
-		}
-		this.elements.tooltips.estimate.updateText(localize('length.tooltip_on_track'));
-		estimate.innerHTML = `<span style="color: ${SUCCESS_GREEN}">${localize('length.on_track')}</span>`;
+	// Spending usage credits: how many messages the remaining balance buys at this conversation's
+	// cost. Real figures on both sides (balance, priced message), unlike a plan-limit estimate.
+	creditsMessagesLeftHTML(currentModel) {
+		const { usageData, conversationData, currentModelVersion, currentEffortLabel } = this.state;
+		const msgPrefix = isMobileLayout() ? localize('length.msgs_left_mobile') : localize('length.msgs_left_desktop');
+		const costPerMessageDollars = conversationData && getCurrentConversationId()
+			? this.extraUsageDollars(conversationData, currentModel, currentModelVersion, currentEffortLabel)
+			: 0;
+		return costPerMessageDollars > 0
+			? `${msgPrefix} ${this.messagesLeftHTML(usageData.getExtraUsageRemaining() / 100 / costPerMessageDollars)}`
+			: `${msgPrefix} <span>${localize('common.na')}</span>`;
+	}
+
+	// Advance the "Run out in" countdown in place, like renderCachedTime does for the cache timer.
+	renderRunOutCountdown() {
+		if (!this.state.runOutAt) return;
+		const span = this.elements.statLine.estimate.querySelector('.ut-runout-time');
+		const text = formatCountdown(this.state.runOutAt);
+		if (span && span.textContent !== text) span.textContent = text;
 	}
 
 	// Whole messages in the user's number format; a decimal only below 10, where it still says
@@ -575,7 +575,7 @@ class LengthUI {
 					this.state.mobileLayout = mobileLayout;
 					this.renderTitleContainer();
 				}
-				if (this.showingRunOut) this.renderEstimate();
+				this.renderRunOutCountdown();
 				const cacheExpired = this.renderCachedTime();
 				if (cacheExpired && this.state.conversationData?.conversationId) {
 					// Request fresh data since futureCost needs recalculating without cache
