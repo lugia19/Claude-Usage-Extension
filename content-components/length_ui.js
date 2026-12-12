@@ -419,47 +419,45 @@ class LengthUI {
 
 		const { usageData, conversationData, currentModelVersion, currentEffortLabel } = this.state;
 		const currentModel = this.effectiveModel();
+		this.showingRunOut = false;
 
-		// No limits reported at all (the free plan) - there is nothing to divide the cost into, and
-		// a lone "Messages left: N/A" beside the hidden usage bar reads as breakage. Drop it. Same for
-		// a free account still waiting on its session: the free plan has no weekly cap to estimate from.
-		if (usageData?.hasNoReportedUsage() || usageData?.isAwaitingFreeSession()) {
+		if (!usageData) {
 			estimate.innerHTML = '';
 			return;
 		}
 
-		const msgPrefix = isMobileLayout() ? localize('length.msgs_left_mobile') : localize('length.msgs_left_desktop');
-
-		if (!getCurrentConversationId() || !usageData || !conversationData) {
-			estimate.innerHTML = `${msgPrefix} <span>${localize('common.na')}</span>`;
+		// Spending usage credits: how many messages the remaining balance buys at this conversation's
+		// cost. Real figures on both sides (balance, priced message), unlike a plan-limit estimate.
+		if (usageData.isSpendingCredits(currentModel) && usageData.hasExtraUsage()) {
+			const msgPrefix = isMobileLayout() ? localize('length.msgs_left_mobile') : localize('length.msgs_left_desktop');
+			this.elements.tooltips.estimate.updateText(localize('length.tooltip_estimate'));
+			const costPerMessageDollars = conversationData && getCurrentConversationId()
+				? this.extraUsageDollars(conversationData, currentModel, currentModelVersion, currentEffortLabel)
+				: 0;
+			estimate.innerHTML = costPerMessageDollars > 0
+				? `${msgPrefix} ${this.messagesLeftHTML(usageData.getExtraUsageRemaining() / 100 / costPerMessageDollars)}`
+				: `${msgPrefix} <span>${localize('common.na')}</span>`;
 			return;
 		}
 
-		const messageCost = conversationData.getWeightedFutureCost(currentModel, currentModelVersion, currentEffortLabel);
-		const limiting = usageData.getLimitingFactor(messageCost);
-
-		// Estimate from dollars when credits are what's actually being spent — either the regular
-		// limits are exhausted, or the model is credit-funded (in which case `limiting` reports a
-		// healthy plan limit the message will never consume).
-		const spendingCredits = usageData.isSpendingCredits(currentModel);
-		if ((spendingCredits || !limiting || limiting.messagesLeft <= 0) && usageData.hasExtraUsage()) {
-			const costPerMessageDollars = this.extraUsageDollars(conversationData, currentModel, currentModelVersion, currentEffortLabel);
-
-			if (costPerMessageDollars > 0) {
-				const remainingDollars = usageData.getExtraUsageRemaining() / 100;
-				estimate.innerHTML = `${msgPrefix} ${this.messagesLeftHTML(remainingDollars / costPerMessageDollars)}`;
-				return;
-			}
-		}
-
-		// Regular limits estimate — skipped for a credit-funded model, whose messages don't draw
-		// on the plan limits at all, so falling back to them would report a plausible but wrong number.
-		if (!usageData.isModelCreditFunded(currentModel) && limiting && limiting.messagesLeft > 0) {
-			estimate.innerHTML = `${msgPrefix} ${this.messagesLeftHTML(limiting.messagesLeft)}`;
+		// Otherwise claude.ai's own weekly pace projection (/usage?pace=1). Nothing when a limit is
+		// already hit - the reset timer says when it comes back - or when the server sent no pace. Nor
+		// for a credit-funded model with no credits left: the plan's pace says nothing about it.
+		const runOutAt = usageData.getRunOutAt();
+		if (usageData.isLimitHit(currentModel) || usageData.isModelCreditFunded(currentModel) ||
+			(!runOutAt && !usageData.isOnTrack())) {
+			estimate.innerHTML = '';
 			return;
 		}
-
-		estimate.innerHTML = `${msgPrefix} <span>${localize('common.na')}</span>`;
+		if (runOutAt) {
+			// Ticks with the update loop, which re-renders while this is set.
+			this.showingRunOut = true;
+			this.elements.tooltips.estimate.updateText(localize('length.tooltip_run_out'));
+			estimate.innerHTML = `${localize('length.run_out_prefix')} <span style="color: ${RED_WARNING}">${formatCountdown(runOutAt)}</span>`;
+			return;
+		}
+		this.elements.tooltips.estimate.updateText(localize('length.tooltip_on_track'));
+		estimate.innerHTML = `<span style="color: ${SUCCESS_GREEN}">${localize('length.on_track')}</span>`;
 	}
 
 	// Whole messages in the user's number format; a decimal only below 10, where it still says
@@ -577,6 +575,7 @@ class LengthUI {
 					this.state.mobileLayout = mobileLayout;
 					this.renderTitleContainer();
 				}
+				if (this.showingRunOut) this.renderEstimate();
 				const cacheExpired = this.renderCachedTime();
 				if (cacheExpired && this.state.conversationData?.conversationId) {
 					// Request fresh data since futureCost needs recalculating without cache

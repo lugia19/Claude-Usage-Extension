@@ -96,7 +96,7 @@
 
 /* Optical centering: flex centers the 6px track on the text's line box, but the
    digits' visual center sits a touch above it, so the bar reads high. Nudge down.
-   .ut-progress is already position: relative (for the weekly marker). */
+   .ut-progress is already position: relative (for the pace marker). */
 .ut-statline-left .ut-progress {
 	top: 1px;
 }
@@ -118,26 +118,25 @@
 	user-select: none;
 }
 
-.ut-weekly-marker {
-    position: absolute;
-    bottom: 0;
-    height: 6px;
-    width: 3px;
-    background: var(--marker-color);
-    z-index: 2;
-    pointer-events: auto;
-    cursor: default;
+/* Pace marker: a tick through the track, overhanging it by 3px each way. Centered on its
+   position; the track is the container's only in-flow child, so 50% is its middle. */
+.ut-pace-marker {
+	position: absolute;
+	top: 50%;
+	height: 12px;
+	width: 2px;
+	transform: translate(-50%, -50%);
+	border-radius: 1px;
+	background: var(--cds-text-primary, hsl(var(--text-000)));
+	z-index: 2;
+	cursor: help;
 }
 
-.ut-weekly-marker::before {
-    content: '';
-    position: absolute;
-    top: -8px;
-    left: 50%;
-    transform: translateX(-50%);
-    border-left: 5.5px solid transparent;
-    border-right: 5.5px solid transparent;
-    border-top: 8px solid var(--marker-color);
+/* A 2px tick is too thin to hover: widen the hit area. */
+.ut-pace-marker::after {
+	content: '';
+	position: absolute;
+	inset: 0 -4px;
 }
 
 /* Sidebar section collapse toggle - matches the site's own "Pinned"/"Recents" headers:

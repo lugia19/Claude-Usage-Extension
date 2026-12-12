@@ -9,6 +9,17 @@ const EXPIRY_GRACE_MS = 60 * 1000;			// how far past the reset before we ask at 
 const EXPIRY_RETRY_BASE_MS = 30 * 1000;		// first retry delay, doubling per attempt
 const EXPIRY_RETRY_MAX_MS = 5 * 60 * 1000;	// ceiling for that backoff
 
+// Put a bar's pace marker where the limit's window is up to (see UsageData.getWindowElapsed), or
+// hide it when there is no window to measure. Cheap, so it rides the once-a-second reset tick.
+function renderPaceMarker(progressBar, usageData, limitKey) {
+	const elapsed = limitKey ? usageData.getWindowElapsed(limitKey) : null;
+	if (elapsed === null) {
+		progressBar.clearMarker();
+		return;
+	}
+	progressBar.setMarker(elapsed, localize('usage.marker_elapsed', { pct: elapsed.toFixed(0) }));
+}
+
 // Usage section with multiple limit bars
 class UsageSection {
 	constructor() {
@@ -120,6 +131,7 @@ class UsageSection {
 			percentage.style.color = color;
 
 			resetTime.innerHTML = this.formatResetTime(limit.resetsAt);
+			renderPaceMarker(progressBar, usageData, limit.key);
 		}
 
 		// Extra usage bar (shown whenever extra usage is set up, even before limits are maxed —
@@ -248,6 +260,7 @@ class UsageSection {
 			const barElements = this.limitBars.get(limit.key);
 			if (barElements) {
 				barElements.resetTime.innerHTML = this.formatResetTime(limit.resetsAt);
+				renderPaceMarker(barElements.progressBar, usageData, limit.key);
 			}
 		}
 	}
@@ -704,7 +717,7 @@ class UsageUI {
 		if (!usageData) return;
 
 		// Read the picker directly rather than this.state.currentModel, which stays null until
-		// checkModelChange() first polls (up to 1s after mount). Reused for the weekly marker below.
+		// checkModelChange() first polls (up to 1s after mount). 
 		const modelSelector = document.querySelector(SELECTORS.MODEL_SELECTOR);
 		const modelName = modelSelector?.textContent?.trim() || null;
 
@@ -729,7 +742,8 @@ class UsageUI {
 		// Show extra usage instead of the session bar whenever credits are what's being spent —
 		// either the plan limits are maxed, or the selected model is credit-funded (e.g. Fable
 		// on a tier where it has no plan-scoped weekly limit).
-		if (usageData.isSpendingCredits(modelName)) {
+		this.chatShowsCredits = usageData.isSpendingCredits(modelName);
+		if (this.chatShowsCredits) {
 			const effectiveTotal = usageData.getExtraUsageEffectiveTotal();
 			const used = usageData.extraUsage.usedCredits;
 			const pct = effectiveTotal > 0 ? (used / effectiveTotal) * 100 : 0;
@@ -776,17 +790,7 @@ class UsageUI {
 				progressBar.tooltip.updateText(localize('usage.tooltip_pct_used', { pct: pct.toFixed(0) }));
 			}
 
-			// Weekly marker (filter by current model). Only on a session bar: when the bar already
-			// is the binding weekly limit, the marker would sit exactly on its own fill.
-			const weeklyLimit = isSession ? usageData.getBindingWeeklyLimit(modelName) : null;
-			if (weeklyLimit) {
-				const markerKeys = { weekly: 'usage.marker_all', sonnetWeekly: 'usage.marker_sonnet', opusWeekly: 'usage.marker_opus', fableWeekly: 'usage.marker_fable' };
-				const markerName = markerKeys[weeklyLimit.key] ? localize(markerKeys[weeklyLimit.key]) : localize('usage.marker_fallback');
-				const markerLabel = `${markerName}: ${weeklyLimit.percentage.toFixed(0)}%`;
-				progressBar.setMarker(weeklyLimit.percentage, markerLabel);
-			} else {
-				progressBar.clearMarker();
-			}
+			renderPaceMarker(progressBar, usageData, primary.key);
 		}
 
 		// Reset time (primary limit)
@@ -803,7 +807,12 @@ class UsageUI {
 		// Chat area. Skipped with no primary limit: this runs every second and would otherwise keep
 		// writing "Reset in: Not set" into the display renderChatArea() hid.
 		if (!this.chatPrimaryKey) return;
-		this.elements.chat.resetDisplay.innerHTML = getResetTimeHTML(usageData.getResetInfo(this.chatPrimaryKey));
+		const { resetDisplay, progressBar } = this.elements.chat;
+		resetDisplay.innerHTML = getResetTimeHTML(usageData.getResetInfo(this.chatPrimaryKey));
+		// Not while the bar shows extra usage instead: renderChatArea() cleared the marker for that.
+		if (progressBar && !isMobileLayout() && !this.chatShowsCredits) {
+			renderPaceMarker(progressBar, usageData, this.chatPrimaryKey);
+		}
 	}
 
 	// ========== MESSAGE HANDLERS ==========

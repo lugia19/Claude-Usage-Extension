@@ -353,9 +353,10 @@ class ClaudeAPI {
 		return new ConversationAPI(conversationId, this);
 	}
 
-	// Fetch usage limits from the /usage endpoint
+	// Fetch usage limits from the /usage endpoint. `pace=1` is what claude.ai's usage page sends to
+	// get the weekly pace projection (`pace: { state, runs_out_at }`); without it `pace` is null.
 	async getUsageLimits() {
-		return this.getRequest(`/organizations/${this.orgId}/usage`);
+		return this.getRequest(`/organizations/${this.orgId}/usage?pace=1`);
 	}
 
 	// Fetch credit balance
