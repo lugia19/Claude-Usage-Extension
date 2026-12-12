@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['yo'] ??= {}, {
 	"length.on_track": "Ó wà lójú ọ̀nà",
 	"length.tooltip_on_track": "Ní ìwọ̀n ìyára rẹ lọ́wọ́lọ́wọ́, òpin ọ̀sẹ̀ rẹ yóò tó títí di ìgbà tí yóò tún bẹ̀rẹ̀ (àsọtẹ́lẹ̀ Claude fúnra rẹ̀).",
 	"length.run_out_prefix": "Yóò tán ní:",
+	"length.session_ahead": "Sẹ́ṣọ̀n: ìlò ti ṣíwájú àkókò",
+	"length.tooltip_session_ahead": "O ti lo {used}% sẹ́ṣọ̀n wákàtí 5 rẹ nígbà tí {elapsed}% àkókò rẹ̀ ṣoṣo ló ti kọjá. Ìdíwọ̀n ọ̀sẹ̀ rẹ ṣì wà lójú ọ̀nà.",
 	"length.tooltip_run_out": "Ní ìwọ̀n ìyára rẹ lọ́wọ́lọ́wọ́, o máa dé òpin ọ̀sẹ̀ rẹ kí ó tó tún bẹ̀rẹ̀ (àsọtẹ́lẹ̀ Claude fúnra rẹ̀).",
 	"length.msgs_left_mobile": "Ìfir. tó kù:",
 	"length.msgs_left_desktop": "Ìfiránṣẹ́ tó kù:",

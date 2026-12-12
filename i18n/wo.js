@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['wo'] ??= {}, {
 	"length.on_track": "Yoon wi baax na",
 	"length.tooltip_on_track": "Ci ni ngay doxee léegi, sa digu ayubés bi dina yàgg ba muy yeesal (seetlu Claude ci boppam).",
 	"length.run_out_prefix": "Dina jeex ci:",
+	"length.session_ahead": "Session: dangay gaaw lool",
+	"length.tooltip_session_ahead": "Jëfandikoo nga {used}% ci sa session bu 5 waxtu, te {elapsed}% ci jamono ji moo wees. Sa dayo bu ayu-bés bi mi ngi ci yoon wi.",
 	"length.tooltip_run_out": "Ci ni ngay doxee léegi, dinga àgg ci sa digu ayubés bi balaa muy yeesal (seetlu Claude ci boppam).",
 	"length.msgs_left_mobile": "Bat. yi des:",
 	"length.msgs_left_desktop": "Bataaxal yi des:",

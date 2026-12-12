@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['kn'] ??= {}, {
 	"length.on_track": "ಸರಿಯಾದ ಹಾದಿಯಲ್ಲಿದೆ",
 	"length.tooltip_on_track": "ನಿಮ್ಮ ಪ್ರಸ್ತುತ ವೇಗದಲ್ಲಿ, ನಿಮ್ಮ ಸಾಪ್ತಾಹಿಕ ಮಿತಿ ಮರುಹೊಂದಿಸುವವರೆಗೂ ಸಾಕಾಗುತ್ತದೆ (Claude ನ ಸ್ವಂತ ಅಂದಾಜು).",
 	"length.run_out_prefix": "ಮುಗಿಯುವುದು:",
+	"length.session_ahead": "ಸೆಷನ್: ನಿಗದಿತ ವೇಗಕ್ಕಿಂತ ಮುಂದೆ",
+	"length.tooltip_session_ahead": "ನಿಮ್ಮ 5-ಗಂಟೆಯ ಸೆಷನ್‌ನ {elapsed}% ಸಮಯ ಕಳೆದಿದೆ, ಆದರೆ ನೀವು ಅದರ {used}% ಬಳಸಿದ್ದೀರಿ. ನಿಮ್ಮ ಸಾಪ್ತಾಹಿಕ ಮಿತಿ ಸರಿಯಾದ ಹಾದಿಯಲ್ಲಿದೆ.",
 	"length.tooltip_run_out": "ನಿಮ್ಮ ಪ್ರಸ್ತುತ ವೇಗದಲ್ಲಿ, ಮರುಹೊಂದಿಸುವ ಮೊದಲೇ ನೀವು ನಿಮ್ಮ ಸಾಪ್ತಾಹಿಕ ಮಿತಿಯನ್ನು ತಲುಪುತ್ತೀರಿ (Claude ನ ಸ್ವಂತ ಅಂದಾಜು).",
 	"length.msgs_left_mobile": "ಉಳಿದ ಸಂದೇಶ:",
 	"length.msgs_left_desktop": "ಉಳಿದ ಸಂದೇಶಗಳು:",

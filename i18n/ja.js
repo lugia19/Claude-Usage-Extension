@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ja'] ??= {}, {
 	"length.on_track": "順調",
 	"length.tooltip_on_track": "現在のペースなら、週間制限はリセットまで持ちます（Claude自身の予測）。",
 	"length.run_out_prefix": "上限到達まで:",
+	"length.session_ahead": "セッション：ペース超過",
+	"length.tooltip_session_ahead": "5時間セッションの時間は{elapsed}%しか経過していませんが、すでに{used}%を使用しています。週間制限は予定どおりのペースです。",
 	"length.tooltip_run_out": "現在のペースでは、リセット前に週間制限に達します（Claude自身の予測）。",
 	"length.msgs_left_mobile": "残メッセージ:",
 	"length.msgs_left_desktop": "残りメッセージ:",

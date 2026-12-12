@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['am'] ??= {}, {
 	"length.on_track": "በዕቅድ ላይ",
 	"length.tooltip_on_track": "አሁን ባለዎት ፍጥነት፣ ሳምንታዊ ገደብዎ እስኪታደስ ድረስ ይበቃል (የClaude የራሱ ትንበያ)።",
 	"length.run_out_prefix": "የሚያልቀው በ:",
+	"length.session_ahead": "ክፍለ ጊዜ: ከተጠበቀው ፍጥነት በላይ",
+	"length.tooltip_session_ahead": "የ5 ሰዓት ክፍለ ጊዜዎን {used}% ተጠቅመዋል፤ ከጊዜው ግን {elapsed}% ብቻ ነው ያለፈው። ሳምንታዊ ገደብዎ በተገቢው ፍጥነት ላይ ነው።",
 	"length.tooltip_run_out": "አሁን ባለዎት ፍጥነት፣ ሳምንታዊ ገደብዎ ከመታደሱ በፊት ይደርሱበታል (የClaude የራሱ ትንበያ)።",
 	"length.msgs_left_mobile": "የቀሩ መልዕክቶች:",
 	"length.msgs_left_desktop": "የቀሩ መልዕክቶች:",

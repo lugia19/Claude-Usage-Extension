@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['tr'] ??= {}, {
 	"length.on_track": "Yolunda",
 	"length.tooltip_on_track": "Mevcut hızınızla haftalık limitiniz sıfırlanana kadar yetecek (Claude'un kendi tahmini).",
 	"length.run_out_prefix": "Tükenme süresi:",
+	"length.session_ahead": "Oturum: beklenenden hızlı",
+	"length.tooltip_session_ahead": "5 saatlik oturumunuzun süresi %{elapsed} oranında geçti, ancak kullanımınız %{used} oranına ulaştı. Haftalık sınırınız beklenen düzeyde.",
 	"length.tooltip_run_out": "Mevcut hızınızla, haftalık limitiniz sıfırlanmadan önce limite ulaşacaksınız (Claude'un kendi tahmini).",
 	"length.msgs_left_mobile": "Kalan mesaj:",
 	"length.msgs_left_desktop": "Kalan mesaj:",

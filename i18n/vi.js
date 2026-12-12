@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['vi'] ??= {}, {
 	"length.on_track": "Đúng tiến độ",
 	"length.tooltip_on_track": "Với tốc độ hiện tại, giới hạn hằng tuần của bạn sẽ đủ dùng đến khi được đặt lại (theo dự báo của chính Claude).",
 	"length.run_out_prefix": "Hết sau:",
+	"length.session_ahead": "Phiên: dùng nhanh hơn dự kiến",
+	"length.tooltip_session_ahead": "Bạn đã dùng {used}% phiên 5 giờ trong khi mới qua {elapsed}% thời gian. Giới hạn hằng tuần của bạn vẫn trong tầm kiểm soát.",
 	"length.tooltip_run_out": "Với tốc độ hiện tại, bạn sẽ chạm giới hạn hằng tuần trước khi được đặt lại (theo dự báo của chính Claude).",
 	"length.msgs_left_mobile": "Còn lại:",
 	"length.msgs_left_desktop": "Tin nhắn còn lại:",

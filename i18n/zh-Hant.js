@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['zh-Hant'] ??= {}, {
 	"length.on_track": "進度正常",
 	"length.tooltip_on_track": "以你目前的速度，每週限額可撐到重設時（Claude 自身的預估）。",
 	"length.run_out_prefix": "用完時間：",
+	"length.session_ahead": "工作階段：用量超前",
+	"length.tooltip_session_ahead": "5 小時工作階段的時間才過了 {elapsed}%，您已用掉 {used}% 的用量。每週限額的進度正常。",
 	"length.tooltip_run_out": "以你目前的速度，你會在重設前達到每週限額（Claude 自身的預估）。",
 	"length.msgs_left_mobile": "剩餘訊息：",
 	"length.msgs_left_desktop": "剩餘訊息數：",

@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['de'] ??= {}, {
 	"length.on_track": "Im Plan",
 	"length.tooltip_on_track": "Bei deinem aktuellen Tempo reicht dein Wochenlimit bis zum Zurücksetzen (Claudes eigene Prognose).",
 	"length.run_out_prefix": "Aufgebraucht in:",
+	"length.session_ahead": "Sitzung: über dem Soll",
+	"length.tooltip_session_ahead": "Du hast {used} % deiner 5-Stunden-Sitzung verbraucht, obwohl erst {elapsed} % der Zeit vergangen sind. Dein Wochenlimit liegt im Plan.",
 	"length.tooltip_run_out": "Bei deinem aktuellen Tempo erreichst du dein Wochenlimit, bevor es zurückgesetzt wird (Claudes eigene Prognose).",
 	"length.msgs_left_mobile": "Nachr. übrig:",
 	"length.msgs_left_desktop": "Nachrichten übrig:",

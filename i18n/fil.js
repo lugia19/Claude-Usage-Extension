@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['fil'] ??= {}, {
 	"length.on_track": "Nasa tamang takbo",
 	"length.tooltip_on_track": "Sa kasalukuyan mong bilis, aabot ang lingguhan mong limit hanggang sa pag-reset nito (sariling projection ng Claude).",
 	"length.run_out_prefix": "Mauubos sa:",
+	"length.session_ahead": "Session: mas mabilis sa takbo",
+	"length.tooltip_session_ahead": "Nagamit mo na ang {used}% ng iyong 5-oras na session, habang {elapsed}% pa lang ng oras nito ang lumipas. Nasa tamang takbo ang iyong lingguhang limit.",
 	"length.tooltip_run_out": "Sa kasalukuyan mong bilis, maaabot mo ang lingguhan mong limit bago ito mag-reset (sariling projection ng Claude).",
 	"length.msgs_left_mobile": "Natitira:",
 	"length.msgs_left_desktop": "Natitirang mensahe:",

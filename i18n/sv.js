@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['sv'] ??= {}, {
 	"length.on_track": "I fas",
 	"length.tooltip_on_track": "I din nuvarande takt räcker din veckogräns tills den återställs (Claudes egen prognos).",
 	"length.run_out_prefix": "Tar slut om:",
+	"length.session_ahead": "Session: före takten",
+	"length.tooltip_session_ahead": "Du har använt {used}% av din 5-timmarssession när {elapsed}% av tiden har gått. Din veckogräns ligger i fas.",
 	"length.tooltip_run_out": "I din nuvarande takt når du din veckogräns innan den återställs (Claudes egen prognos).",
 	"length.msgs_left_mobile": "Medd. kvar:",
 	"length.msgs_left_desktop": "Meddelanden kvar:",

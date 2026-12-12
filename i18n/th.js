@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['th'] ??= {}, {
 	"length.on_track": "ตามเป้า",
 	"length.tooltip_on_track": "ด้วยอัตราการใช้งานปัจจุบัน ขีดจำกัดรายสัปดาห์ของคุณจะใช้ได้จนถึงเวลารีเซ็ต (การคาดการณ์ของ Claude เอง)",
 	"length.run_out_prefix": "จะหมดใน:",
+	"length.session_ahead": "เซสชัน: ใช้เร็วกว่ากำหนด",
+	"length.tooltip_session_ahead": "คุณใช้เซสชัน 5 ชั่วโมงไปแล้ว {used}% ขณะที่เวลาผ่านไป {elapsed}% ขีดจำกัดรายสัปดาห์ของคุณยังอยู่ในเกณฑ์ปกติ",
 	"length.tooltip_run_out": "ด้วยอัตราการใช้งานปัจจุบัน คุณจะใช้ถึงขีดจำกัดรายสัปดาห์ก่อนเวลารีเซ็ต (การคาดการณ์ของ Claude เอง)",
 	"length.msgs_left_mobile": "เหลือ:",
 	"length.msgs_left_desktop": "ข้อความที่เหลือ:",

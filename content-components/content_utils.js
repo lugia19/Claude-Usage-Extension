@@ -3,6 +3,7 @@
 // Constants
 const BLUE_HIGHLIGHT = "#2c84db";
 const RED_WARNING = "#de2929";
+const AMBER_WARNING = "#f59e0b";
 const SUCCESS_GREEN = "#22c55e";
 
 const SELECTORS = {

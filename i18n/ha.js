@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ha'] ??= {}, {
 	"length.on_track": "Kan hanya",
 	"length.tooltip_on_track": "Da saurinka na yanzu, iyakar makon ka za ta isa har zuwa lokacin da za a sabunta ta (hasashen Claude da kansa).",
 	"length.run_out_prefix": "Zai ƙare cikin:",
+	"length.session_ahead": "Zama: ya wuce saurin da ake tsammani",
+	"length.tooltip_session_ahead": "Ka yi amfani da {used}% na zaman awa 5 ɗinka, alhali {elapsed}% na lokacinsa ya wuce. Iyakar mako-mako tana kan hanya.",
 	"length.tooltip_run_out": "Da saurinka na yanzu, za ka kai iyakar makon ka kafin a sabunta ta (hasashen Claude da kansa).",
 	"length.msgs_left_mobile": "Saƙonni da suka rage:",
 	"length.msgs_left_desktop": "Saƙonnin da suka rage:",

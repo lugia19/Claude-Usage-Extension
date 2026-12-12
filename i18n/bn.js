@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['bn'] ??= {}, {
 	"length.on_track": "ঠিক পথে",
 	"length.tooltip_on_track": "আপনার বর্তমান গতিতে চললে সাপ্তাহিক সীমা রিসেট হওয়া পর্যন্ত টিকে থাকবে (Claude-এর নিজস্ব অনুমান)।",
 	"length.run_out_prefix": "শেষ হবে:",
+	"length.session_ahead": "সেশন: নির্ধারিত গতির চেয়ে এগিয়ে",
+	"length.tooltip_session_ahead": "আপনার ৫ ঘণ্টার সেশনের {elapsed}% সময় পেরিয়েছে, আর আপনি এর {used}% ব্যবহার করে ফেলেছেন। আপনার সাপ্তাহিক সীমা ঠিক পথে আছে।",
 	"length.tooltip_run_out": "আপনার বর্তমান গতিতে চললে রিসেট হওয়ার আগেই আপনি সাপ্তাহিক সীমায় পৌঁছে যাবেন (Claude-এর নিজস্ব অনুমান)।",
 	"length.msgs_left_mobile": "বাকি মেসেজ:",
 	"length.msgs_left_desktop": "বাকি মেসেজ:",

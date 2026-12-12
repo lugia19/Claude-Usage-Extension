@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['nl'] ??= {}, {
 	"length.on_track": "Op schema",
 	"length.tooltip_on_track": "In je huidige tempo houd je je weeklimiet vol tot deze wordt gereset (eigen prognose van Claude).",
 	"length.run_out_prefix": "Op over:",
+	"length.session_ahead": "Sessie: sneller dan gepland",
+	"length.tooltip_session_ahead": "Je hebt {used}% van je sessie van 5 uur gebruikt, terwijl {elapsed}% van de tijd voorbij is. Je weeklimiet ligt op schema.",
 	"length.tooltip_run_out": "In je huidige tempo bereik je je weeklimiet voordat deze wordt gereset (eigen prognose van Claude).",
 	"length.msgs_left_mobile": "Ber. over:",
 	"length.msgs_left_desktop": "Berichten over:",

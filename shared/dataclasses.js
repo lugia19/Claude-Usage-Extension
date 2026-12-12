@@ -89,6 +89,8 @@ export function defaultModelForTier(subscriptionTier) {
 // Window length of each limit, for the pace marker. Same figures claude.ai's usage page uses
 // (session 300 min, weekly 10080 min); extra usage has no window.
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+// Percentage points the session may run ahead of its window before the stat line says so.
+const SESSION_AHEAD_MARGIN = 5;
 const LIMIT_WINDOW_MS = {
 	session: 5 * 60 * 60 * 1000,
 	weekly: WEEK_MS,
@@ -215,16 +217,35 @@ export class UsageData {
 	// evenly. The pace marker sits here, so a fill past it means ahead of pace. Derived from the
 	// reset time alone, like the usage page's "Now: day 3 of 7" marker, which also hides below 1%.
 	getWindowElapsed(limitKey, now = Date.now()) {
+		const pct = this.windowElapsedPct(limitKey, now);
+		return pct >= 1 ? pct : null;
+	}
+
+	// The same share, unrounded and without the 1% floor; null with no window to measure (no such
+	// limit, extra usage, or a reset time already past).
+	windowElapsedPct(limitKey, now = Date.now()) {
 		const windowMs = LIMIT_WINDOW_MS[limitKey];
 		const resetsAt = this.limits[limitKey]?.resetsAt;
-		if (!windowMs || !resetsAt) return null;
-		const pct = (1 - (resetsAt - now) / windowMs) * 100;
-		return pct >= 1 && pct <= 100 ? pct : null;
+		if (!windowMs || !resetsAt || resetsAt <= now) return null;
+		return Math.max(0, (1 - (resetsAt - now) / windowMs) * 100);
+	}
+
+	// Is the session being used faster than its window passes, by more than SESSION_AHEAD_MARGIN
+	// points? The same comparison the session bar's pace marker draws. The margin keeps a fresh
+	// window from flagging on its first message (a few % used with almost no time gone). Returns
+	// { used, elapsed } for the tooltip, or null.
+	getSessionAheadOfPace(now = Date.now()) {
+		const used = this.limits.session?.percentage;
+		const elapsed = this.windowElapsedPct('session', now);
+		if (used == null || elapsed === null || used - elapsed < SESSION_AHEAD_MARGIN) return null;
+		return { used, elapsed };
 	}
 
 	// What the composer's stat line says about running out, for this model:
 	//   { kind: 'credits' }         spending usage credits: messages the balance covers
 	//   { kind: 'runOut', at }      claude.ai projects the week runs out at `at`, before its reset
+	//   { kind: 'sessionAhead', used, elapsed }
+	//                               the week is fine, but the session is outrunning its window
 	//   { kind: 'onTrack' }         claude.ai projects the week lasts
 	//   null                        nothing: a limit is already hit (the reset timer says when it
 	//                               comes back), the model is credit-funded with no credits left
@@ -235,8 +256,9 @@ export class UsageData {
 		switch (this.pace.state) {
 			case 'limit_hit': return null;
 			case 'heads_up': return this.pace.runsOutAt ? { kind: 'runOut', at: this.pace.runsOutAt } : null;
-			default: return { kind: 'onTrack' };
 		}
+		const sessionAhead = this.getSessionAheadOfPace();
+		return sessionAhead ? { kind: 'sessionAhead', ...sessionAhead } : { kind: 'onTrack' };
 	}
 
 	// Get all active limits for sidebar display

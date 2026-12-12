@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['da'] ??= {}, {
 	"length.on_track": "På sporet",
 	"length.tooltip_on_track": "I dit nuværende tempo holder din ugentlige grænse, indtil den nulstilles (Claudes egen prognose).",
 	"length.run_out_prefix": "Opbrugt om:",
+	"length.session_ahead": "Session: foran tempoet",
+	"length.tooltip_session_ahead": "Du har brugt {used}% af din 5-timers session, og {elapsed}% af tiden er gået. Din ugentlige grænse er på sporet.",
 	"length.tooltip_run_out": "I dit nuværende tempo når du din ugentlige grænse, før den nulstilles (Claudes egen prognose).",
 	"length.msgs_left_mobile": "Besk. tilbage:",
 	"length.msgs_left_desktop": "Beskeder tilbage:",

@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['uk'] ??= {}, {
 	"length.on_track": "У межах ліміту",
 	"length.tooltip_on_track": "За поточного темпу вашого тижневого ліміту вистачить до його оновлення (прогноз самого Claude).",
 	"length.run_out_prefix": "Закінчиться через:",
+	"length.session_ahead": "Сеанс: випереджає темп",
+	"length.tooltip_session_ahead": "Ви використали {used}% свого 5-годинного сеансу, а минуло лише {elapsed}% його часу. Тижневий ліміт витрачається в межах норми.",
 	"length.tooltip_run_out": "За поточного темпу ви вичерпаєте тижневий ліміт до його оновлення (прогноз самого Claude).",
 	"length.msgs_left_mobile": "Залиш. повід.:",
 	"length.msgs_left_desktop": "Залишилося повідомлень:",

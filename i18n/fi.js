@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['fi'] ??= {}, {
 	"length.on_track": "Aikataulussa",
 	"length.tooltip_on_track": "Nykyisellä tahdilla viikkokiintiösi riittää sen nollautumiseen asti (Clauden oma ennuste).",
 	"length.run_out_prefix": "Loppuu:",
+	"length.session_ahead": "Istunto: tahtia nopeampaa",
+	"length.tooltip_session_ahead": "Olet käyttänyt {used} % 5 tunnin istunnostasi, ja sen ajasta on kulunut {elapsed} %. Viikkorajasi on hyvällä mallilla.",
 	"length.tooltip_run_out": "Nykyisellä tahdilla viikkokiintiösi täyttyy ennen sen nollautumista (Clauden oma ennuste).",
 	"length.msgs_left_mobile": "Viestejä:",
 	"length.msgs_left_desktop": "Viestejä jäljellä:",

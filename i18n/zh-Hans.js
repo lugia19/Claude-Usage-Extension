@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['zh-Hans'] ??= {}, {
 	"length.on_track": "进度正常",
 	"length.tooltip_on_track": "按你当前的使用速度，每周限额可以用到重置时（Claude 自己的预测）。",
 	"length.run_out_prefix": "用完时间：",
+	"length.session_ahead": "会话：用量超前",
+	"length.tooltip_session_ahead": "你的 5 小时会话时间已过去 {elapsed}%，用量却已达到 {used}%。每周限额的用量正常。",
 	"length.tooltip_run_out": "按你当前的使用速度，你会在重置前达到每周限额（Claude 自己的预测）。",
 	"length.msgs_left_mobile": "剩余消息：",
 	"length.msgs_left_desktop": "剩余消息数：",

@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ru'] ??= {}, {
 	"length.on_track": "В пределах нормы",
 	"length.tooltip_on_track": "При текущем темпе недельного лимита хватит до его сброса (прогноз самого Claude).",
 	"length.run_out_prefix": "Закончится через:",
+	"length.session_ahead": "Сессия: расход быстрее нормы",
+	"length.tooltip_session_ahead": "Вы израсходовали {used}% 5-часовой сессии, а прошло лишь {elapsed}% её времени. Недельный лимит расходуется в норме.",
 	"length.tooltip_run_out": "При текущем темпе вы исчерпаете недельный лимит до его сброса (прогноз самого Claude).",
 	"length.msgs_left_mobile": "Осталось:",
 	"length.msgs_left_desktop": "Осталось сообщений:",

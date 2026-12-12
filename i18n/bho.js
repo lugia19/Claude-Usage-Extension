@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['bho'] ??= {}, {
 	"length.on_track": "ठीक चल रहल बा",
 	"length.tooltip_on_track": "रउआ मौजूदा रफ्तार से, रउआ साप्ताहिक सीमा रीसेट होखे तक चली (Claude के आपन अनुमान)।",
 	"length.run_out_prefix": "खतम होई:",
+	"length.session_ahead": "सेशन: रफ्तार से आगे",
+	"length.tooltip_session_ahead": "रउआ आपन 5 घंटा वाला सेशन के {used}% इस्तेमाल कर चुकल बानी, जबकि ओकर {elapsed}% समय बीतल बा। रउआ के हफ्तावार सीमा ठीक चलत बा।",
 	"length.tooltip_run_out": "रउआ मौजूदा रफ्तार से, रीसेट होखे से पहिले रउआ साप्ताहिक सीमा तक पहुँच जाइब (Claude के आपन अनुमान)।",
 	"length.msgs_left_mobile": "बाकी मैसेज:",
 	"length.msgs_left_desktop": "बाकी मैसेज:",

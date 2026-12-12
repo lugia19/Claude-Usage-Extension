@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ig'] ??= {}, {
 	"length.on_track": "Ọ na-aga nke ọma",
 	"length.tooltip_on_track": "N'ọsọ gị ugbu a, oke izu gị ga-ezuru ruo mgbe ọ ga-amalite ọhụrụ (atụmatụ Claude n'onwe ya).",
 	"length.run_out_prefix": "Ga-agwụ na:",
+	"length.session_ahead": "Oge: ị na-aga ngwa karịa",
+	"length.tooltip_session_ahead": "I jiriwo {used}% nke oge awa 5 gị mgbe {elapsed}% nke oge ya gafere. Oke izu gị na-aga nke ọma.",
 	"length.tooltip_run_out": "N'ọsọ gị ugbu a, ị ga-eru oke izu gị tupu ọ malite ọhụrụ (atụmatụ Claude n'onwe ya).",
 	"length.msgs_left_mobile": "Ozi fọdụrụ:",
 	"length.msgs_left_desktop": "Ozi fọdụrụ:",

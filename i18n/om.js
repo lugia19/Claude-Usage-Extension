@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['om'] ??= {}, {
 	"length.on_track": "Karaa irra",
 	"length.tooltip_on_track": "Saffisa kee amma qabduun, daangaan torbanii kee hanga haaromfamutti si ga'a (tilmaama Claude mataa isaa).",
 	"length.run_out_prefix": "Kan dhumu:",
+	"length.session_ahead": "Seshinii: saffisaa caalaa",
+	"length.tooltip_session_ahead": "Seshinii sa'aatii 5 keessaa {used}% fayyadamteetta, yeroo isaa keessaa immoo {elapsed}% darbeera. Daangaan torbanii kee sirrii deemaa jira.",
 	"length.tooltip_run_out": "Saffisa kee amma qabduun, osoo daangaan torbanii kee hin haaromfamin dhumatta (tilmaama Claude mataa isaa).",
 	"length.msgs_left_mobile": "Ergaa Hafe:",
 	"length.msgs_left_desktop": "Ergaawwan hafan:",

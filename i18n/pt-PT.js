@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['pt-PT'] ??= {}, {
 	"length.on_track": "Dentro do ritmo",
 	"length.tooltip_on_track": "Ao ritmo atual, o seu limite semanal vai durar até ser reposto (projeção do próprio Claude).",
 	"length.run_out_prefix": "Esgota-se em:",
+	"length.session_ahead": "Sessão: acima do ritmo",
+	"length.tooltip_session_ahead": "Já utilizou {used}% da sua sessão de 5 horas, com {elapsed}% do tempo decorrido. O seu limite semanal está dentro do previsto.",
 	"length.tooltip_run_out": "Ao ritmo atual, vai atingir o seu limite semanal antes de ser reposto (projeção do próprio Claude).",
 	"length.msgs_left_mobile": "Msgs rest.:",
 	"length.msgs_left_desktop": "Mensagens restantes:",

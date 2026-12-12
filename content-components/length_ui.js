@@ -17,7 +17,7 @@ class LengthUI {
 			currentEffortLabel: null,
 			nextMessageCost: null,
 			cachedUntilTimestamp: null,
-			runOutAt: null, // the shown "Run out in" target, while there is one (see renderEstimate)
+			outlookKind: null, // what the stat line's outlook shows (see renderEstimate / tickOutlook)
 			mobileLayout: null,
 		};
 
@@ -412,13 +412,9 @@ class LengthUI {
 
 	renderEstimate() {
 		const { estimate } = this.elements.statLine;
-		const { usageData } = this.state;
 		const currentModel = this.effectiveModel();
-
-		// On /code there is no message to price and the usage line stands alone.
-		const outlook = isCodePage() || !usageData ? null : usageData.getStatOutlook(currentModel);
-		// The countdown ticks on its own (renderRunOutCountdown); every other state is static.
-		this.state.runOutAt = outlook?.kind === 'runOut' ? outlook.at : null;
+		const outlook = this.currentOutlook();
+		this.state.outlookKind = outlook?.kind ?? null;
 		const tooltip = this.elements.tooltips.estimate;
 
 		switch (outlook?.kind) {
@@ -429,6 +425,10 @@ class LengthUI {
 			case 'runOut':
 				tooltip.updateText(localize('length.tooltip_run_out'));
 				estimate.innerHTML = `${localize('length.run_out_prefix')} <span class="ut-runout-time" style="color: ${RED_WARNING}">${formatCountdown(outlook.at)}</span>`;
+				return;
+			case 'sessionAhead':
+				tooltip.updateText(localize('length.tooltip_session_ahead', { used: outlook.used.toFixed(0), elapsed: outlook.elapsed.toFixed(0) }));
+				estimate.innerHTML = `<span style="color: ${AMBER_WARNING}">${localize('length.session_ahead')}</span>`;
 				return;
 			case 'onTrack':
 				tooltip.updateText(localize('length.tooltip_on_track'));
@@ -452,11 +452,24 @@ class LengthUI {
 			: `${msgPrefix} <span>${localize('common.na')}</span>`;
 	}
 
-	// Advance the "Run out in" countdown in place, like renderCachedTime does for the cache timer.
-	renderRunOutCountdown() {
-		if (!this.state.runOutAt) return;
+	// On /code there is no message to price and the usage line stands alone.
+	currentOutlook() {
+		const { usageData } = this.state;
+		return isCodePage() || !usageData ? null : usageData.getStatOutlook(this.effectiveModel());
+	}
+
+	// The outlook moves with time as well as with data: the run-out countdown runs down, and the
+	// session can fall behind or get ahead of its window. Re-render only when what is shown changes,
+	// and otherwise just advance the countdown in place, like renderCachedTime does for the cache.
+	tickOutlook() {
+		const outlook = this.currentOutlook();
+		if ((outlook?.kind ?? null) !== this.state.outlookKind) {
+			this.renderEstimate();
+			return;
+		}
+		if (outlook?.kind !== 'runOut') return;
 		const span = this.elements.statLine.estimate.querySelector('.ut-runout-time');
-		const text = formatCountdown(this.state.runOutAt);
+		const text = formatCountdown(outlook.at);
 		if (span && span.textContent !== text) span.textContent = text;
 	}
 
@@ -575,7 +588,7 @@ class LengthUI {
 					this.state.mobileLayout = mobileLayout;
 					this.renderTitleContainer();
 				}
-				this.renderRunOutCountdown();
+				this.tickOutlook();
 				const cacheExpired = this.renderCachedTime();
 				if (cacheExpired && this.state.conversationData?.conversationId) {
 					// Request fresh data since futureCost needs recalculating without cache

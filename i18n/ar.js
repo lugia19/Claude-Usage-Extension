@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ar'] ??= {}, {
 	"length.on_track": "ضمن المعدل",
 	"length.tooltip_on_track": "بوتيرتك الحالية، سيكفيك حدّك الأسبوعي حتى موعد إعادة تعيينه (حسب تقدير Claude نفسه).",
 	"length.run_out_prefix": "ينفد خلال:",
+	"length.session_ahead": "الجلسة: أسرع من المعدل",
+	"length.tooltip_session_ahead": "لقد استخدمت {used}% من جلستك ذات الـ 5 ساعات بينما انقضى {elapsed}% من وقتها. حدك الأسبوعي ضمن المعدل المتوقع.",
 	"length.tooltip_run_out": "بوتيرتك الحالية، ستبلغ حدّك الأسبوعي قبل موعد إعادة تعيينه (حسب تقدير Claude نفسه).",
 	"length.msgs_left_mobile": "المتبقي:",
 	"length.msgs_left_desktop": "الرسائل المتبقية:",

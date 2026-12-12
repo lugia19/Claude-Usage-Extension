@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ur'] ??= {}, {
 	"length.on_track": "درست رفتار پر",
 	"length.tooltip_on_track": "آپ کی موجودہ رفتار پر، آپ کی ہفتہ وار حد ری سیٹ ہونے تک کافی رہے گی (Claude کا اپنا تخمینہ)۔",
 	"length.run_out_prefix": "ختم ہونے میں:",
+	"length.session_ahead": "سیشن: رفتار سے آگے",
+	"length.tooltip_session_ahead": "آپ اپنے 5 گھنٹے کے سیشن کا {used}% استعمال کر چکے ہیں، جبکہ اس کا {elapsed}% وقت گزرا ہے۔ آپ کی ہفتہ وار حد درست رفتار پر ہے۔",
 	"length.tooltip_run_out": "آپ کی موجودہ رفتار پر، آپ ری سیٹ سے پہلے ہی اپنی ہفتہ وار حد تک پہنچ جائیں گے (Claude کا اپنا تخمینہ)۔",
 	"length.msgs_left_mobile": "باقی پیغامات:",
 	"length.msgs_left_desktop": "باقی پیغامات:",

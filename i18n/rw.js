@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['rw'] ??= {}, {
 	"length.on_track": "Biragenda neza",
 	"length.tooltip_on_track": "Ku muvuduko wawe w'ubu, urugero rwawe rw'icyumweru ruzageza igihe rwongeye gutangira (uko Claude ubwayo ibiteganya).",
 	"length.run_out_prefix": "Birashira mu:",
+	"length.session_ahead": "Isesiyo: urihuta kurusha igihe",
+	"length.tooltip_session_ahead": "Umaze gukoresha {used}% by'isesiyo yawe y'amasaha 5, mu gihe hamaze gushira {elapsed}% by'igihe cyayo. Umupaka wawe w'icyumweru uri ku gipimo gikwiye.",
 	"length.tooltip_run_out": "Ku muvuduko wawe w'ubu, uzagera ku rugero rwawe rw'icyumweru mbere y'uko rwongera gutangira (uko Claude ubwayo ibiteganya).",
 	"length.msgs_left_mobile": "Bisigaye:",
 	"length.msgs_left_desktop": "Ubutumwa busigaye:",

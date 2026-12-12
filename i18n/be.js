@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['be'] ??= {}, {
 	"length.on_track": "У межах нормы",
 	"length.tooltip_on_track": "Пры цяперашнім тэмпе вашага тыднёвага ліміту хопіць да яго абнаўлення (прагноз самога Claude).",
 	"length.run_out_prefix": "Скончыцца праз:",
+	"length.session_ahead": "Сеанс: хутчэй за норму",
+	"length.tooltip_session_ahead": "Вы выкарысталі {used}% 5-гадзіннага сеанса, а прайшло {elapsed}% яго часу. Тыднёвы ліміт у норме.",
 	"length.tooltip_run_out": "Пры цяперашнім тэмпе вы вычарпаеце тыднёвы ліміт да яго абнаўлення (прагноз самога Claude).",
 	"length.msgs_left_mobile": "Засталося:",
 	"length.msgs_left_desktop": "Засталося паведамленняў:",

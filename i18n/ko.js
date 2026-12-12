@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ko'] ??= {}, {
 	"length.on_track": "순조로움",
 	"length.tooltip_on_track": "현재 속도라면 주간 한도가 재설정될 때까지 유지됩니다(Claude 자체 예측).",
 	"length.run_out_prefix": "소진까지:",
+	"length.session_ahead": "세션: 예상보다 빠름",
+	"length.tooltip_session_ahead": "5시간 세션 시간의 {elapsed}%가 지났는데 사용량은 {used}%입니다. 주간 한도는 예상대로 사용 중입니다.",
 	"length.tooltip_run_out": "현재 속도라면 재설정 전에 주간 한도에 도달합니다(Claude 자체 예측).",
 	"length.msgs_left_mobile": "남은 메시지:",
 	"length.msgs_left_desktop": "남은 메시지:",

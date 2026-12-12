@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['he'] ??= {}, {
 	"length.on_track": "בקצב תקין",
 	"length.tooltip_on_track": "בקצב הנוכחי, המגבלה השבועית תספיק עד האיפוס (לפי התחזית של Claude עצמו).",
 	"length.run_out_prefix": "ייגמר בעוד:",
+	"length.session_ahead": "סשן: מהיר מהקצב",
+	"length.tooltip_session_ahead": "ניצלת {used}% מהסשן בן 5 השעות שלך, כשחלפו רק {elapsed}% מהזמן שלו. המגבלה השבועית שלך בקצב תקין.",
 	"length.tooltip_run_out": "בקצב הנוכחי, המגבלה השבועית תיגמר לפני האיפוס (לפי התחזית של Claude עצמו).",
 	"length.msgs_left_mobile": "הודעות שנותרו:",
 	"length.msgs_left_desktop": "הודעות שנותרו:",

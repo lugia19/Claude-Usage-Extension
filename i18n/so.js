@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['so'] ??= {}, {
 	"length.on_track": "Waa caadi",
 	"length.tooltip_on_track": "Xawaarahaaga hadda, xadkaaga toddobaadlaha ah wuu ku filnaanayaa ilaa uu dib u bilaabmo (saadaasha Claude laftiisa).",
 	"length.run_out_prefix": "Wuu dhammaanayaa:",
+	"length.session_ahead": "Fadhiga: xawaare ka dheereeya",
+	"length.tooltip_session_ahead": "Waxaad isticmaashay {used}% fadhigaaga 5-ta saac ah, iyadoo {elapsed}% waqtigiisa uu dhammaaday. Xadkaaga toddobaadlaha ah wuu socdaa sidii loogu talagalay.",
 	"length.tooltip_run_out": "Xawaarahaaga hadda, waxaad gaaraysaa xadkaaga toddobaadlaha ah ka hor inta uusan dib u bilaabmin (saadaasha Claude laftiisa).",
 	"length.msgs_left_mobile": "Fariimo haray:",
 	"length.msgs_left_desktop": "Fariimaha haray:",

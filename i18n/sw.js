@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['sw'] ??= {}, {
 	"length.on_track": "Uko sawa",
 	"length.tooltip_on_track": "Kwa kasi yako ya sasa, kikomo chako cha wiki kitadumu hadi kiwekwe upya (makadirio ya Claude mwenyewe).",
 	"length.run_out_prefix": "Kitaisha baada ya:",
+	"length.session_ahead": "Kipindi: mbele ya kasi",
+	"length.tooltip_session_ahead": "Umetumia {used}% ya kipindi chako cha saa 5 huku {elapsed}% ya muda wake ukiwa umepita. Kikomo chako cha kila wiki kiko sawa.",
 	"length.tooltip_run_out": "Kwa kasi yako ya sasa, utafikia kikomo chako cha wiki kabla hakijawekwa upya (makadirio ya Claude mwenyewe).",
 	"length.msgs_left_mobile": "Ujumbe uliobaki:",
 	"length.msgs_left_desktop": "Ujumbe uliobaki:",

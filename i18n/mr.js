@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['mr'] ??= {}, {
 	"length.on_track": "योग्य गतीने",
 	"length.tooltip_on_track": "तुमच्या सध्याच्या गतीने, तुमची साप्ताहिक मर्यादा रीसेट होईपर्यंत पुरेल (Claude चा स्वतःचा अंदाज).",
 	"length.run_out_prefix": "संपेल:",
+	"length.session_ahead": "सत्र: अपेक्षेपेक्षा जलद वापर",
+	"length.tooltip_session_ahead": "तुमच्या 5 तासांच्या सत्राचा {elapsed}% वेळ संपला असताना तुम्ही {used}% वापरले आहे. तुमची साप्ताहिक मर्यादा योग्य मार्गावर आहे.",
 	"length.tooltip_run_out": "तुमच्या सध्याच्या गतीने, रीसेट होण्यापूर्वीच तुम्ही तुमची साप्ताहिक मर्यादा गाठाल (Claude चा स्वतःचा अंदाज).",
 	"length.msgs_left_mobile": "उरलेले संदेश:",
 	"length.msgs_left_desktop": "उरलेले संदेश:",

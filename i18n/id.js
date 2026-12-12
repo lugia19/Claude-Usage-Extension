@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['id'] ??= {}, {
 	"length.on_track": "Sesuai jalur",
 	"length.tooltip_on_track": "Dengan laju Anda saat ini, batas mingguan Anda akan cukup hingga direset (proyeksi Claude sendiri).",
 	"length.run_out_prefix": "Habis dalam:",
+	"length.session_ahead": "Sesi: melampaui laju",
+	"length.tooltip_session_ahead": "Anda telah menggunakan {used}% dari sesi 5 jam Anda, sementara waktunya baru berlalu {elapsed}%. Batas mingguan Anda masih sesuai jalur.",
 	"length.tooltip_run_out": "Dengan laju Anda saat ini, Anda akan mencapai batas mingguan sebelum direset (proyeksi Claude sendiri).",
 	"length.msgs_left_mobile": "Sisa Pesan:",
 	"length.msgs_left_desktop": "Pesan tersisa:",

@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['pl'] ??= {}, {
 	"length.on_track": "W normie",
 	"length.tooltip_on_track": "Przy obecnym tempie tygodniowy limit wystarczy do jego odnowienia (prognoza Claude).",
 	"length.run_out_prefix": "Wyczerpie się za:",
+	"length.session_ahead": "Sesja: szybciej niż tempo",
+	"length.tooltip_session_ahead": "Wykorzystano {used}% 5-godzinnej sesji, a upłynęło {elapsed}% jej czasu. Limit tygodniowy jest w normie.",
 	"length.tooltip_run_out": "Przy obecnym tempie osiągniesz tygodniowy limit przed jego odnowieniem (prognoza Claude).",
 	"length.msgs_left_mobile": "Pozostało:",
 	"length.msgs_left_desktop": "Pozostałe wiadomości:",

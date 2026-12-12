@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['te'] ??= {}, {
 	"length.on_track": "సరైన వేగంలో",
 	"length.tooltip_on_track": "మీ ప్రస్తుత వేగంలో, మీ వారపు పరిమితి రీసెట్ అయ్యే వరకు సరిపోతుంది (Claude సొంత అంచనా).",
 	"length.run_out_prefix": "అయిపోయేది:",
+	"length.session_ahead": "సెషన్: అంచనా కంటే ముందుంది",
+	"length.tooltip_session_ahead": "మీ 5 గంటల సెషన్ సమయంలో {elapsed}% మాత్రమే గడిచింది, కానీ మీరు ఇప్పటికే {used}% ఉపయోగించారు. మీ వారపు పరిమితి సరైన దారిలోనే ఉంది.",
 	"length.tooltip_run_out": "మీ ప్రస్తుత వేగంలో, రీసెట్ అయ్యే ముందే మీరు మీ వారపు పరిమితిని చేరుకుంటారు (Claude సొంత అంచనా).",
 	"length.msgs_left_mobile": "మిగిలినవి:",
 	"length.msgs_left_desktop": "మిగిలిన సందేశాలు:",

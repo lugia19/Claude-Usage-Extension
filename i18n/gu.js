@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['gu'] ??= {}, {
 	"length.on_track": "યોગ્ય ગતિએ",
 	"length.tooltip_on_track": "તમારી હાલની ગતિએ, તમારી સાપ્તાહિક મર્યાદા રીસેટ થાય ત્યાં સુધી ચાલશે (Claudeનું પોતાનું અનુમાન).",
 	"length.run_out_prefix": "આટલામાં ખૂટી જશે:",
+	"length.session_ahead": "સત્ર: અપેક્ષા કરતાં ઝડપી",
+	"length.tooltip_session_ahead": "તમે તમારા 5-કલાકના સત્રનો {used}% ઉપયોગ કરી લીધો છે, જ્યારે તેનો માત્ર {elapsed}% સમય વીત્યો છે. તમારી સાપ્તાહિક મર્યાદાનો ઉપયોગ યોગ્ય ગતિએ છે.",
 	"length.tooltip_run_out": "તમારી હાલની ગતિએ, રીસેટ થાય તે પહેલાં તમે તમારી સાપ્તાહિક મર્યાદા સુધી પહોંચી જશો (Claudeનું પોતાનું અનુમાન).",
 	"length.msgs_left_mobile": "બાકી સંદેશા:",
 	"length.msgs_left_desktop": "બાકી સંદેશાઓ:",

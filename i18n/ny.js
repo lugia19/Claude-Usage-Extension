@@ -65,6 +65,8 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ny'] ??= {}, {
 	"length.on_track": "Zili bwino",
 	"length.tooltip_on_track": "Pa liwiro lanu lapano, malire anu a sabata adzakwanira mpaka atayambiranso (kuyerekeza kwa Claude komwe).",
 	"length.run_out_prefix": "Zidzatha mu:",
+	"length.session_ahead": "Gawo: mukuthamanga kuposa liwiro",
+	"length.tooltip_session_ahead": "Mwagwiritsa ntchito {used}% ya gawo lanu la maola 5 pamene {elapsed}% yokha ya nthawi yake yadutsa. Malire anu a sabata akuyenda bwino.",
 	"length.tooltip_run_out": "Pa liwiro lanu lapano, mudzafika malire anu a sabata asanayambirenso (kuyerekeza kwa Claude komwe).",
 	"length.msgs_left_mobile": "Mauthenga otsala:",
 	"length.msgs_left_desktop": "Mauthenga otsala:",
