@@ -1,1 +1,3 @@
-The sidebar usage bars show again in claude.ai's new sidebar, which some accounts have started to get. They were being placed in the old, hidden sidebar (thanks to vjymisal0 for the fix)
+Pace tracking: each usage bar has a tick showing how much of its period has passed. If the bar fills past the tick, you're using it faster than an even pace
+The line under the message box now shows Claude's own weekly projection instead of an estimated message count: "On track" in green, or "Run out in: X" in red when you're set to hit your weekly limit before it resets
+If your 5-hour session is running ahead of its time while the week is fine, that line says "Session: ahead of pace" in amber. While you're spending usage credits it still shows how many messages they cover
