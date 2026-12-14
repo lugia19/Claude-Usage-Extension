@@ -469,12 +469,14 @@ class LengthUI {
 	}
 
 	// On /code there is no message to price and the usage line stands alone. A phone has room for one
-	// limit only: the line's own, so the weekly projection goes when the line is about another limit.
+	// limit only, the line's own, so where the line is about another limit the weekly projection goes:
+	// all but a run-out warning, which stays in its plain form (no "Weekly: N%").
 	currentOutlook() {
 		const { usageData } = this.state;
 		if (isCodePage() || !usageData) return null;
 		const outlook = usageData.getStatOutlook(this.effectiveModel());
-		return outlook?.weekly != null && isMobileLayout() ? null : outlook;
+		if (outlook?.weekly == null || !isMobileLayout()) return outlook;
+		return outlook.kind === 'runOut' ? { ...outlook, weekly: null } : null;
 	}
 
 	// Once a second: re-render when what is shown changes without a data update (the layout turning
