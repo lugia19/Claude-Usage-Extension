@@ -6,6 +6,12 @@ const TITLE_OVERFLOW_GRACE_MS = 1500;
 const MESSAGES_LEFT_CAP = 1000;
 
 // Length UI actor - handles all conversation-related displays
+// What an outlook puts on the stat line, minus the run-out countdown (advanced in place): its kind
+// and the weekly figure, whose presence depends on the selected model, not only on data.
+function outlookSignature(outlook) {
+	return outlook ? `${outlook.kind}:${outlook.weekly ?? ''}` : null;
+}
+
 class LengthUI {
 	constructor() {
 		// State
@@ -17,7 +23,7 @@ class LengthUI {
 			currentEffortLabel: null,
 			nextMessageCost: null,
 			cachedUntilTimestamp: null,
-			outlookKind: null, // what the stat line's outlook shows (see renderEstimate / tickOutlook)
+			outlookShown: null, // what the stat line's outlook shows (see outlookSignature / tickOutlook)
 			mobileLayout: null,
 		};
 
@@ -414,7 +420,7 @@ class LengthUI {
 		const { estimate } = this.elements.statLine;
 		const currentModel = this.effectiveModel();
 		const outlook = this.currentOutlook();
-		this.state.outlookKind = outlook?.kind ?? null;
+		this.state.outlookShown = outlookSignature(outlook);
 		const tooltip = this.elements.tooltips.estimate;
 
 		switch (outlook?.kind) {
@@ -422,21 +428,31 @@ class LengthUI {
 				tooltip.updateText(localize('length.tooltip_estimate'));
 				estimate.innerHTML = this.creditsMessagesLeftHTML(currentModel);
 				return;
-			case 'runOut':
+			case 'runOut': {
 				tooltip.updateText(localize('length.tooltip_run_out'));
-				estimate.innerHTML = `${localize('length.run_out_prefix')} <span class="ut-runout-time" style="color: ${RED_WARNING}">${formatCountdown(outlook.at)}</span>`;
+				// The span tickOutlook advances in place.
+				const time = `<span class="ut-runout-time">${formatCountdown(outlook.at)}</span>`;
+				estimate.innerHTML = outlook.weekly === null
+					? `${localize('length.run_out_prefix')} <span style="color: ${RED_WARNING}">${time}</span>`
+					: this.weeklyOutlookHTML(outlook.weekly, RED_WARNING, localize('length.runs_out_in', { time }));
 				return;
-			case 'sessionAhead':
-				tooltip.updateText(localize('length.tooltip_session_ahead', { used: outlook.used.toFixed(0), elapsed: outlook.elapsed.toFixed(0) }));
-				estimate.innerHTML = `<span style="color: ${AMBER_WARNING}">${localize('length.session_ahead')}</span>`;
-				return;
+			}
 			case 'onTrack':
 				tooltip.updateText(localize('length.tooltip_on_track'));
-				estimate.innerHTML = `<span style="color: ${SUCCESS_GREEN}">${localize('length.on_track')}</span>`;
+				estimate.innerHTML = this.weeklyOutlookHTML(outlook.weekly, SUCCESS_GREEN, localize('length.on_track'));
 				return;
 			default:
 				estimate.innerHTML = '';
 		}
+	}
+
+	// The weekly projection's `text` in `color`: alone where the line's own limit is the weekly one
+	// (`weekly` null), otherwise "Weekly: 22% (On track)", naming the limit it is about.
+	weeklyOutlookHTML(weekly, color, text) {
+		const status = `<span style="color: ${color}">${text}</span>`;
+		if (weekly === null) return status;
+		const pct = `<span style="color: ${warningColor(weekly)}">${weekly.toFixed(0)}%</span>`;
+		return `${localize('usage.label_weekly')} ${pct} ${localize('length.outlook_brackets', { outlook: status })}`;
 	}
 
 	// Spending usage credits: how many messages the remaining balance buys at this conversation's
@@ -452,18 +468,23 @@ class LengthUI {
 			: `${msgPrefix} <span>${localize('common.na')}</span>`;
 	}
 
-	// On /code there is no message to price and the usage line stands alone.
+	// On /code there is no message to price and the usage line stands alone. A phone has room for one
+	// limit only, the line's own, so where the line is about another limit the weekly projection goes:
+	// all but a run-out warning, which stays in its plain form (no "Weekly: N%").
 	currentOutlook() {
 		const { usageData } = this.state;
-		return isCodePage() || !usageData ? null : usageData.getStatOutlook(this.effectiveModel());
+		if (isCodePage() || !usageData) return null;
+		const outlook = usageData.getStatOutlook(this.effectiveModel());
+		if (outlook?.weekly == null || !isMobileLayout()) return outlook;
+		return outlook.kind === 'runOut' ? { ...outlook, weekly: null } : null;
 	}
 
-	// The outlook moves with time as well as with data: the run-out countdown runs down, and the
-	// session can fall behind or get ahead of its window. Re-render only when what is shown changes,
-	// and otherwise just advance the countdown in place, like renderCachedTime does for the cache.
+	// Once a second: re-render when what is shown changes without a data update (the layout turning
+	// mobile, or a move to /code), otherwise just advance the run-out countdown in place, like
+	// renderCachedTime does for the cache.
 	tickOutlook() {
 		const outlook = this.currentOutlook();
-		if ((outlook?.kind ?? null) !== this.state.outlookKind) {
+		if (outlookSignature(outlook) !== this.state.outlookShown) {
 			this.renderEstimate();
 			return;
 		}

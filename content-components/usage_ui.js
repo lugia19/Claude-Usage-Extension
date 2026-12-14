@@ -10,14 +10,15 @@ const EXPIRY_RETRY_BASE_MS = 30 * 1000;		// first retry delay, doubling per atte
 const EXPIRY_RETRY_MAX_MS = 5 * 60 * 1000;	// ceiling for that backoff
 
 // Put a bar's pace marker where the limit's window is up to (see UsageData.getWindowElapsed), or
-// hide it when there is no window to measure. Cheap, so it rides the once-a-second reset tick.
+// hide it when there is no window to measure, and turn the bar amber while the limit is ahead of
+// pace. Cheap, so it rides the once-a-second reset tick: the window moves on with time alone.
 function renderPaceMarker(progressBar, usageData, limitKey) {
 	const elapsed = limitKey ? usageData.getWindowElapsed(limitKey) : null;
 	if (elapsed === null) {
 		progressBar.clearMarker();
 		return;
 	}
-	progressBar.setMarker(elapsed, localize('usage.marker_elapsed', { pct: elapsed.toFixed(0) }));
+	progressBar.setMarker(elapsed, localize('usage.marker_elapsed', { pct: elapsed.toFixed(0) }), usageData.isAheadOfPace(limitKey));
 }
 
 // Usage section with multiple limit bars
@@ -126,7 +127,7 @@ class UsageSection {
 				progressBar.tooltip.updateText(localize('usage.tooltip_pct_used', { pct: limit.percentage.toFixed(0) }));
 			}
 
-			const color = limit.percentage >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
+			const color = warningColor(limit.percentage);
 			percentage.textContent = `${limit.percentage.toFixed(0)}%`;
 			percentage.style.color = color;
 
@@ -155,7 +156,7 @@ class UsageSection {
 			const totalDollars = (effectiveTotal / 100).toFixed(2);
 			progressBar.tooltip.updateText(localize('usage.tooltip_dollars', { used: usedDollars, total: totalDollars }));
 
-			const color = pct >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
+			const color = warningColor(pct);
 			percentage.textContent = `${pct.toFixed(0)}%`;
 			percentage.style.color = color;
 
@@ -737,7 +738,7 @@ class UsageUI {
 			const used = usageData.extraUsage.usedCredits;
 			const pct = effectiveTotal > 0 ? (used / effectiveTotal) * 100 : 0;
 
-			const color = pct >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
+			const color = warningColor(pct);
 			usageDisplay.innerHTML = `${localize('usage.extra_inline')} <span class="ut-statline-pct" style="color: ${color}">${pct.toFixed(0)}%</span>`;
 			peakIndicator.style.display = 'none';
 
@@ -759,7 +760,7 @@ class UsageUI {
 		// Normal display: the session, or the binding weekly limit on a plan without one
 		const pct = primary.percentage;
 		const label = isSession ? localize('usage.session_inline') : this.usageSection.getLimitLabel(primary.key);
-		const color = pct >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
+		const color = warningColor(pct);
 		usageDisplay.innerHTML = `${label} <span class="ut-statline-pct" style="color: ${color}">${pct.toFixed(0)}%</span>`;
 		// Peak hours shrink the session cap only, so the indicator means nothing beside a weekly bar.
 		const peak = isSession && isPeakHours();
