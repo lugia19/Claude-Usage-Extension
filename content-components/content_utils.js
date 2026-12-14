@@ -6,6 +6,11 @@ const RED_WARNING = "#de2929";
 const AMBER_WARNING = "#f59e0b";
 const SUCCESS_GREEN = "#22c55e";
 
+// A usage percentage's color: red from the warning threshold up, blue below it.
+function warningColor(pct) {
+	return pct >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
+}
+
 const SELECTORS = {
 	MODEL_PICKER: '[data-testid="model-selector-dropdown"]',
 	// "session-title-split" since the merged experience (2026-10).
@@ -298,7 +303,9 @@ class ProgressBar {
 
 		this.bar = document.createElement('div');
 		this.bar.className = 'ut-progress-bar';
-		this.bar.style.background = BLUE_HIGHLIGHT;
+		this.nearLimit = false;
+		this.ahead = false;
+		this.paint();
 
 		this.track.appendChild(this.bar);
 		this.container.appendChild(this.track);
@@ -314,20 +321,21 @@ class ProgressBar {
 		this.tooltip.updateText(localize('usage.bar_credits', { used: fmtNum(total), total: fmtNum(maxTokens), pct: percentage.toFixed(1) }));
 	}
 
-	// Red near the limit, amber when ahead of pace (see setMarker), blue otherwise.
+	// Red near the limit, amber when ahead of pace (see setMarker), blue otherwise. Remembers the
+	// color it wrote: style.background reads back as rgb(), never equal to the hex constants.
 	paint() {
 		const color = this.nearLimit ? RED_WARNING : this.ahead ? AMBER_WARNING : BLUE_HIGHLIGHT;
-		if (this.bar.style.background !== color) this.bar.style.background = color;
+		if (color === this.color) return;
+		this.color = color;
+		this.bar.style.background = color;
 	}
 
 	// The pace marker: where usage would be if the window were spent evenly (see
 	// UsageData.getWindowElapsed). A tick through the track, like claude.ai's usage page draws.
 	// `ahead` (UsageData.isAheadOfPace) turns the bar amber; a bar without a marker never is.
 	setMarker(percentage, label, ahead = false) {
-		if (ahead !== !!this.ahead) {
-			this.ahead = ahead;
-			this.paint();
-		}
+		this.ahead = ahead;
+		this.paint();
 		if (!this.marker) {
 			this.marker = document.createElement('div');
 			this.marker.className = 'ut-pace-marker';
@@ -347,10 +355,8 @@ class ProgressBar {
 
 	clearMarker() {
 		if (this.marker) this.marker.style.display = 'none';
-		if (this.ahead) {
-			this.ahead = false;
-			this.paint();
-		}
+		this.ahead = false;
+		this.paint();
 	}
 }
 

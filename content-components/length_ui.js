@@ -422,30 +422,31 @@ class LengthUI {
 				tooltip.updateText(localize('length.tooltip_estimate'));
 				estimate.innerHTML = this.creditsMessagesLeftHTML(currentModel);
 				return;
-			case 'runOut':
+			case 'runOut': {
 				tooltip.updateText(localize('length.tooltip_run_out'));
-				estimate.innerHTML = this.weeklyOutlookHTML(outlook, RED_WARNING,
-					`${localize('length.run_out_prefix')} <span class="ut-runout-time" style="color: ${RED_WARNING}">${formatCountdown(outlook.at)}</span>`,
-					localize('length.runs_out_in', { time: `<span class="ut-runout-time">${formatCountdown(outlook.at)}</span>` }));
+				// The span tickOutlook advances in place.
+				const time = `<span class="ut-runout-time">${formatCountdown(outlook.at)}</span>`;
+				estimate.innerHTML = outlook.weekly === null
+					? `${localize('length.run_out_prefix')} <span style="color: ${RED_WARNING}">${time}</span>`
+					: this.weeklyOutlookHTML(outlook.weekly, RED_WARNING, localize('length.runs_out_in', { time }));
 				return;
+			}
 			case 'onTrack':
 				tooltip.updateText(localize('length.tooltip_on_track'));
-				estimate.innerHTML = this.weeklyOutlookHTML(outlook, SUCCESS_GREEN,
-					`<span style="color: ${SUCCESS_GREEN}">${localize('length.on_track')}</span>`,
-					localize('length.on_track'));
+				estimate.innerHTML = this.weeklyOutlookHTML(outlook.weekly, SUCCESS_GREEN, localize('length.on_track'));
 				return;
 			default:
 				estimate.innerHTML = '';
 		}
 	}
 
-	// The weekly projection: `alone` where the line's own limit is the weekly one, otherwise
-	// "Weekly: 22% (On track)", naming the limit it is about, with `short` in the brackets.
-	weeklyOutlookHTML(outlook, color, alone, short) {
-		if (outlook.weekly === null) return alone;
-		const pctColor = outlook.weekly >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
-		const status = localize('length.outlook_brackets', { outlook: `<span style="color: ${color}">${short}</span>` });
-		return `${localize('usage.label_weekly')} <span style="color: ${pctColor}">${outlook.weekly.toFixed(0)}%</span> ${status}`;
+	// The weekly projection's `text` in `color`: alone where the line's own limit is the weekly one
+	// (`weekly` null), otherwise "Weekly: 22% (On track)", naming the limit it is about.
+	weeklyOutlookHTML(weekly, color, text) {
+		const status = `<span style="color: ${color}">${text}</span>`;
+		if (weekly === null) return status;
+		const pct = `<span style="color: ${warningColor(weekly)}">${weekly.toFixed(0)}%</span>`;
+		return `${localize('usage.label_weekly')} ${pct} ${localize('length.outlook_brackets', { outlook: status })}`;
 	}
 
 	// Spending usage credits: how many messages the remaining balance buys at this conversation's
@@ -470,8 +471,8 @@ class LengthUI {
 		return outlook?.weekly != null && isMobileLayout() ? null : outlook;
 	}
 
-	// The outlook moves with time as well as with data: the run-out countdown runs down. Re-render
-	// only when what is shown changes, and otherwise just advance the countdown in place, like
+	// Once a second: re-render when what is shown changes without a data update (the layout turning
+	// mobile, or a move to /code), otherwise just advance the run-out countdown in place, like
 	// renderCachedTime does for the cache.
 	tickOutlook() {
 		const outlook = this.currentOutlook();

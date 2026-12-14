@@ -127,7 +127,7 @@ class UsageSection {
 				progressBar.tooltip.updateText(localize('usage.tooltip_pct_used', { pct: limit.percentage.toFixed(0) }));
 			}
 
-			const color = limit.percentage >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
+			const color = warningColor(limit.percentage);
 			percentage.textContent = `${limit.percentage.toFixed(0)}%`;
 			percentage.style.color = color;
 
@@ -156,7 +156,7 @@ class UsageSection {
 			const totalDollars = (effectiveTotal / 100).toFixed(2);
 			progressBar.tooltip.updateText(localize('usage.tooltip_dollars', { used: usedDollars, total: totalDollars }));
 
-			const color = pct >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
+			const color = warningColor(pct);
 			percentage.textContent = `${pct.toFixed(0)}%`;
 			percentage.style.color = color;
 
@@ -738,7 +738,7 @@ class UsageUI {
 			const used = usageData.extraUsage.usedCredits;
 			const pct = effectiveTotal > 0 ? (used / effectiveTotal) * 100 : 0;
 
-			const color = pct >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
+			const color = warningColor(pct);
 			usageDisplay.innerHTML = `${localize('usage.extra_inline')} <span class="ut-statline-pct" style="color: ${color}">${pct.toFixed(0)}%</span>`;
 			peakIndicator.style.display = 'none';
 
@@ -760,7 +760,7 @@ class UsageUI {
 		// Normal display: the session, or the binding weekly limit on a plan without one
 		const pct = primary.percentage;
 		const label = isSession ? localize('usage.session_inline') : this.usageSection.getLimitLabel(primary.key);
-		const color = pct >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
+		const color = warningColor(pct);
 		usageDisplay.innerHTML = `${label} <span class="ut-statline-pct" style="color: ${color}">${pct.toFixed(0)}%</span>`;
 		// Peak hours shrink the session cap only, so the indicator means nothing beside a weekly bar.
 		const peak = isSession && isPeakHours();
