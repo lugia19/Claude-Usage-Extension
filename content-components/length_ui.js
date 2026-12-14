@@ -6,6 +6,12 @@ const TITLE_OVERFLOW_GRACE_MS = 1500;
 const MESSAGES_LEFT_CAP = 1000;
 
 // Length UI actor - handles all conversation-related displays
+// What an outlook puts on the stat line, minus the run-out countdown (advanced in place): its kind
+// and the weekly figure, whose presence depends on the selected model, not only on data.
+function outlookSignature(outlook) {
+	return outlook ? `${outlook.kind}:${outlook.weekly ?? ''}` : null;
+}
+
 class LengthUI {
 	constructor() {
 		// State
@@ -17,7 +23,7 @@ class LengthUI {
 			currentEffortLabel: null,
 			nextMessageCost: null,
 			cachedUntilTimestamp: null,
-			outlookKind: null, // what the stat line's outlook shows (see renderEstimate / tickOutlook)
+			outlookShown: null, // what the stat line's outlook shows (see outlookSignature / tickOutlook)
 			mobileLayout: null,
 		};
 
@@ -414,7 +420,7 @@ class LengthUI {
 		const { estimate } = this.elements.statLine;
 		const currentModel = this.effectiveModel();
 		const outlook = this.currentOutlook();
-		this.state.outlookKind = outlook?.kind ?? null;
+		this.state.outlookShown = outlookSignature(outlook);
 		const tooltip = this.elements.tooltips.estimate;
 
 		switch (outlook?.kind) {
@@ -476,7 +482,7 @@ class LengthUI {
 	// renderCachedTime does for the cache.
 	tickOutlook() {
 		const outlook = this.currentOutlook();
-		if ((outlook?.kind ?? null) !== this.state.outlookKind) {
+		if (outlookSignature(outlook) !== this.state.outlookShown) {
 			this.renderEstimate();
 			return;
 		}
