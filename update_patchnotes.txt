@@ -1,3 +1,3 @@
-Pace tracking: each usage bar has a tick showing how much of its period has passed. If the bar fills past the tick, you're using it faster than an even pace
-The line under the message box now shows Claude's own weekly projection instead of an estimated message count: "On track" in green, or "Run out in: X" in red when you're set to hit your weekly limit before it resets
-If your 5-hour session is running ahead of its time while the week is fine, that line says "Session: ahead of pace" in amber. While you're spending usage credits it still shows how many messages they cover
+The line under the message box now says which limit its projection is about: "Weekly: 22% (On track)", or "Weekly: 81% (Runs out in 1d 3h)" when you're set to hit your weekly limit before it resets
+Usage bars turn amber when they fill past their pace tick, replacing the "Session: ahead of pace" text. The weekly bar follows Claude's own projection, so it always agrees with the line under the message box
+On phones the line keeps to its own limit, and only adds the weekly projection to warn that it's running out
