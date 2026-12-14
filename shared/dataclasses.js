@@ -89,8 +89,9 @@ export function defaultModelForTier(subscriptionTier) {
 // Window length of each limit, for the pace marker. Same figures claude.ai's usage page uses
 // (session 300 min, weekly 10080 min); extra usage has no window.
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-// Percentage points the session may run ahead of its window before the stat line says so.
-const SESSION_AHEAD_MARGIN = 5;
+// Percentage points a limit may run ahead of its window before its bar turns amber. Keeps a fresh
+// window from flagging on its first message (a few % used with almost no time gone).
+const AHEAD_OF_PACE_MARGIN = 5;
 const LIMIT_WINDOW_MS = {
 	session: 5 * 60 * 60 * 1000,
 	weekly: WEEK_MS,
@@ -230,35 +231,37 @@ export class UsageData {
 		return Math.max(0, (1 - (resetsAt - now) / windowMs) * 100);
 	}
 
-	// Is the session being used faster than its window passes, by more than SESSION_AHEAD_MARGIN
-	// points? The same comparison the session bar's pace marker draws. The margin keeps a fresh
-	// window from flagging on its first message (a few % used with almost no time gone). Returns
-	// { used, elapsed } for the tooltip, or null.
-	getSessionAheadOfPace(now = Date.now()) {
-		const used = this.limits.session?.percentage;
-		const elapsed = this.windowElapsedPct('session', now);
-		if (used == null || elapsed === null || used - elapsed < SESSION_AHEAD_MARGIN) return null;
-		return { used, elapsed };
+	// Is this limit being used faster than its window passes? Its bar turns amber, past its pace
+	// marker. The all-models weekly limit follows claude.ai's own projection, the one the stat line
+	// reports, so that bar and "On track" / "Run out in" never disagree. The others (the session, the
+	// per-model weeklies), which claude.ai projects nothing for, compare usage with the share of the
+	// window gone, past a margin.
+	isAheadOfPace(limitKey, now = Date.now()) {
+		if (limitKey === 'weekly' && this.pace) return this.pace.state === 'heads_up';
+		const used = this.limits[limitKey]?.percentage;
+		const elapsed = this.windowElapsedPct(limitKey, now);
+		return used != null && elapsed !== null && used - elapsed >= AHEAD_OF_PACE_MARGIN;
 	}
 
 	// What the composer's stat line says about running out, for this model:
-	//   { kind: 'credits' }         spending usage credits: messages the balance covers
-	//   { kind: 'runOut', at }      claude.ai projects the week runs out at `at`, before its reset
-	//   { kind: 'sessionAhead', used, elapsed }
-	//                               the week is fine, but the session is outrunning its window
-	//   { kind: 'onTrack' }         claude.ai projects the week lasts
-	//   null                        nothing: a limit is already hit (the reset timer says when it
-	//                               comes back), the model is credit-funded with no credits left
-	//                               (the plan's pace says nothing about it), or no pace was sent
+	//   { kind: 'credits' }               spending usage credits: messages the balance covers
+	//   { kind: 'runOut', at, weekly }    claude.ai projects the week runs out at `at`, before its reset
+	//   { kind: 'onTrack', weekly }       claude.ai projects the week lasts
+	//   null                              nothing: a limit is already hit (the reset timer says when it
+	//                                     comes back), the model is credit-funded with no credits left
+	//                                     (the plan's pace says nothing about it), or no pace was sent
+	// The projection is about the all-models weekly limit. `weekly` is that limit's percentage when
+	// the line's own limit is another one (the session, or a per-model weekly), so the outlook can
+	// say what it is about; null when the line already shows the weekly limit.
 	getStatOutlook(modelName) {
 		if (this.isSpendingCredits(modelName) && this.hasExtraUsage()) return { kind: 'credits' };
 		if (!this.pace || this.isLimitHit(modelName) || this.isModelCreditFunded(modelName)) return null;
+		const weekly = this.getPrimaryLimit(modelName)?.key === 'weekly' ? null : this.limits.weekly?.percentage ?? null;
 		switch (this.pace.state) {
 			case 'limit_hit': return null;
-			case 'heads_up': return this.pace.runsOutAt ? { kind: 'runOut', at: this.pace.runsOutAt } : null;
+			case 'heads_up': return this.pace.runsOutAt ? { kind: 'runOut', at: this.pace.runsOutAt, weekly } : null;
 		}
-		const sessionAhead = this.getSessionAheadOfPace();
-		return sessionAhead ? { kind: 'sessionAhead', ...sessionAhead } : { kind: 'onTrack' };
+		return { kind: 'onTrack', weekly };
 	}
 
 	// Get all active limits for sidebar display

@@ -10,14 +10,15 @@ const EXPIRY_RETRY_BASE_MS = 30 * 1000;		// first retry delay, doubling per atte
 const EXPIRY_RETRY_MAX_MS = 5 * 60 * 1000;	// ceiling for that backoff
 
 // Put a bar's pace marker where the limit's window is up to (see UsageData.getWindowElapsed), or
-// hide it when there is no window to measure. Cheap, so it rides the once-a-second reset tick.
+// hide it when there is no window to measure, and turn the bar amber while the limit is ahead of
+// pace. Cheap, so it rides the once-a-second reset tick: the window moves on with time alone.
 function renderPaceMarker(progressBar, usageData, limitKey) {
 	const elapsed = limitKey ? usageData.getWindowElapsed(limitKey) : null;
 	if (elapsed === null) {
 		progressBar.clearMarker();
 		return;
 	}
-	progressBar.setMarker(elapsed, localize('usage.marker_elapsed', { pct: elapsed.toFixed(0) }));
+	progressBar.setMarker(elapsed, localize('usage.marker_elapsed', { pct: elapsed.toFixed(0) }), usageData.isAheadOfPace(limitKey));
 }
 
 // Usage section with multiple limit bars

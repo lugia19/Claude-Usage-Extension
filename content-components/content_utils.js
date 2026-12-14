@@ -309,13 +309,25 @@ class ProgressBar {
 	updateProgress(total, maxTokens) {
 		const percentage = (total / maxTokens) * 100;
 		this.bar.style.width = `${Math.min(percentage, 100)}%`;
-		this.bar.style.background = total >= maxTokens * CONFIG.WARNING.PERCENT_THRESHOLD ? RED_WARNING : BLUE_HIGHLIGHT;
+		this.nearLimit = total >= maxTokens * CONFIG.WARNING.PERCENT_THRESHOLD;
+		this.paint();
 		this.tooltip.updateText(localize('usage.bar_credits', { used: fmtNum(total), total: fmtNum(maxTokens), pct: percentage.toFixed(1) }));
+	}
+
+	// Red near the limit, amber when ahead of pace (see setMarker), blue otherwise.
+	paint() {
+		const color = this.nearLimit ? RED_WARNING : this.ahead ? AMBER_WARNING : BLUE_HIGHLIGHT;
+		if (this.bar.style.background !== color) this.bar.style.background = color;
 	}
 
 	// The pace marker: where usage would be if the window were spent evenly (see
 	// UsageData.getWindowElapsed). A tick through the track, like claude.ai's usage page draws.
-	setMarker(percentage, label) {
+	// `ahead` (UsageData.isAheadOfPace) turns the bar amber; a bar without a marker never is.
+	setMarker(percentage, label, ahead = false) {
+		if (ahead !== !!this.ahead) {
+			this.ahead = ahead;
+			this.paint();
+		}
 		if (!this.marker) {
 			this.marker = document.createElement('div');
 			this.marker.className = 'ut-pace-marker';
@@ -335,6 +347,10 @@ class ProgressBar {
 
 	clearMarker() {
 		if (this.marker) this.marker.style.display = 'none';
+		if (this.ahead) {
+			this.ahead = false;
+			this.paint();
+		}
 	}
 }
 

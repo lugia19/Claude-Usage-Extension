@@ -424,19 +424,28 @@ class LengthUI {
 				return;
 			case 'runOut':
 				tooltip.updateText(localize('length.tooltip_run_out'));
-				estimate.innerHTML = `${localize('length.run_out_prefix')} <span class="ut-runout-time" style="color: ${RED_WARNING}">${formatCountdown(outlook.at)}</span>`;
-				return;
-			case 'sessionAhead':
-				tooltip.updateText(localize('length.tooltip_session_ahead', { used: outlook.used.toFixed(0), elapsed: outlook.elapsed.toFixed(0) }));
-				estimate.innerHTML = `<span style="color: ${AMBER_WARNING}">${localize('length.session_ahead')}</span>`;
+				estimate.innerHTML = this.weeklyOutlookHTML(outlook, RED_WARNING,
+					`${localize('length.run_out_prefix')} <span class="ut-runout-time" style="color: ${RED_WARNING}">${formatCountdown(outlook.at)}</span>`,
+					localize('length.runs_out_in', { time: `<span class="ut-runout-time">${formatCountdown(outlook.at)}</span>` }));
 				return;
 			case 'onTrack':
 				tooltip.updateText(localize('length.tooltip_on_track'));
-				estimate.innerHTML = `<span style="color: ${SUCCESS_GREEN}">${localize('length.on_track')}</span>`;
+				estimate.innerHTML = this.weeklyOutlookHTML(outlook, SUCCESS_GREEN,
+					`<span style="color: ${SUCCESS_GREEN}">${localize('length.on_track')}</span>`,
+					localize('length.on_track'));
 				return;
 			default:
 				estimate.innerHTML = '';
 		}
+	}
+
+	// The weekly projection: `alone` where the line's own limit is the weekly one, otherwise
+	// "Weekly: 22% (On track)", naming the limit it is about, with `short` in the brackets.
+	weeklyOutlookHTML(outlook, color, alone, short) {
+		if (outlook.weekly === null) return alone;
+		const pctColor = outlook.weekly >= CONFIG.WARNING_THRESHOLD * 100 ? RED_WARNING : BLUE_HIGHLIGHT;
+		const status = localize('length.outlook_brackets', { outlook: `<span style="color: ${color}">${short}</span>` });
+		return `${localize('usage.label_weekly')} <span style="color: ${pctColor}">${outlook.weekly.toFixed(0)}%</span> ${status}`;
 	}
 
 	// Spending usage credits: how many messages the remaining balance buys at this conversation's
@@ -452,15 +461,18 @@ class LengthUI {
 			: `${msgPrefix} <span>${localize('common.na')}</span>`;
 	}
 
-	// On /code there is no message to price and the usage line stands alone.
+	// On /code there is no message to price and the usage line stands alone. A phone has room for one
+	// limit only: the line's own, so the weekly projection goes when the line is about another limit.
 	currentOutlook() {
 		const { usageData } = this.state;
-		return isCodePage() || !usageData ? null : usageData.getStatOutlook(this.effectiveModel());
+		if (isCodePage() || !usageData) return null;
+		const outlook = usageData.getStatOutlook(this.effectiveModel());
+		return outlook?.weekly != null && isMobileLayout() ? null : outlook;
 	}
 
-	// The outlook moves with time as well as with data: the run-out countdown runs down, and the
-	// session can fall behind or get ahead of its window. Re-render only when what is shown changes,
-	// and otherwise just advance the countdown in place, like renderCachedTime does for the cache.
+	// The outlook moves with time as well as with data: the run-out countdown runs down. Re-render
+	// only when what is shown changes, and otherwise just advance the countdown in place, like
+	// renderCachedTime does for the cache.
 	tickOutlook() {
 		const outlook = this.currentOutlook();
 		if ((outlook?.kind ?? null) !== this.state.outlookKind) {
