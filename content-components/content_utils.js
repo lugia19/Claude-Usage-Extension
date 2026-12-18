@@ -153,7 +153,7 @@ async function getCurrentModelVersion(maxWait = 3000) {
 	return MODEL_UNKNOWN;
 }
 
-// The effort/thinking selection shown after the model in the picker: "Model: Opus 5 · High".
+// The effort/thinking selection shown after the model in the picker: "Model: Opus 5.5 High".
 //
 // Returned as the RAW label, lowercased, and NOT mapped to an API value - deliberately. claude.ai
 // renders these through react-intl (Low/Medium/High/Extra/Max on models with an effort ladder,
@@ -168,20 +168,19 @@ async function getCurrentModelVersion(maxWait = 3000) {
 // choice is ephemeral React state that reverts to the conversation's own effort on reload. That
 // reversion is what makes the reading at data-arrival time a valid baseline.
 //
-// aria-label only. textContent renders as "Opus 5 High" with no separator, so there is nothing to
-// split on there. null means "not observed" - no picker, no label, or a model with no selector at
-// all - which isCurrentlyCached treats as no opinion rather than as a change.
+// It is whatever follows the model's name and version. claude.ai used to put a "·" in between and
+// dropped it, which silently read as "no effort" everywhere, so a separator is skipped when present
+// but never relied on. null means "not observed" - no picker, no label, a model we can't name, or
+// one with no effort selector at all - which isCurrentlyCached treats as no opinion rather than as
+// a change.
 async function getCurrentEffortLabel(maxWait = 3000) {
 	const modelSelector = await waitForElement(document, SELECTORS.MODEL_PICKER, maxWait);
 	if (!modelSelector) return null;
 
-	const label = modelSelector.getAttribute('aria-label');
-	if (!label) return null;
-
-	const separator = label.indexOf('·');
-	if (separator === -1) return null;
-
-	return label.slice(separator + 1).trim().toLowerCase() || null;
+	const label = (modelSelector.getAttribute('aria-label') || modelSelector.textContent || '').toLowerCase();
+	const families = CONFIG.MODELS.map(f => f.toLowerCase()).join('|');
+	const match = label.match(new RegExp(`\\b(?:${families})\\s+\\d+(?:\\.\\d+)?[\\s·]*(.*)$`));
+	return match?.[1].trim() || null;
 }
 
 // Model family (Opus/Sonnet/...) for the picker's selection. Delegates so there is one parser.
