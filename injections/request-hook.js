@@ -132,6 +132,10 @@
 		if (state?.upgraded && state.session_id) sessionIds.set(conversationId, state.session_id);
 	}
 
+	// The turn in progress per conversation: { replyId, assistant }. Kept across streams, because one that
+	// resumes mid-turn never repeats the busy status: all it says about the turn is that it ended.
+	const turns = new Map();
+
 	// The stream's MessageLimit in the completion SSE's message_limit shape, the one sse_bridge.js
 	// parses: same window keys and utilization, resets_at in unix seconds, and the only status it
 	// reads under its old name.
@@ -150,10 +154,10 @@
 	// The merged experience has no post-message tree GET to trigger the authoritative pass; its turns
 	// end on the StreamTimeline the page keeps open (reconnected every few seconds while idle). Reads
 	// the page's copy of one such stream and posts turnSettled whenever a turn ends on it: the
-	// conversation leaves a busy state for an ended one. The turn's assistant message is the one with
-	// the highest index seen since it started; a stream that resumed mid-turn may never see it (resumes
-	// send changes only), so it can be missing, and the background then uses the tree's leaf. A
-	// compaction divider is skipped: it isn't the turn's reply.
+	// conversation leaves a busy state for an ended one, whichever streams the two were seen on (see
+	// turns). The turn's assistant message is the one with the highest index seen since it started;
+	// resumes send changes only, so it can be missing, and the background then goes by its newest
+	// unsettled send. A compaction divider is skipped: it isn't the turn's reply.
 	//
 	// On a workspace-upgraded chat the settle also carries the session id (see noteSession).
 	//
@@ -168,8 +172,6 @@
 			response.body?.cancel().catch(() => { }); // or the unread copy keeps buffering the stream
 			return;
 		}
-		let busy = false;
-		let assistant = null;
 		await net.readConnectFrames(response, (f) => {
 			if (f.endStream) return;
 			const event = net.decodeBard('StreamTimelineResponse', f.payload).event;
@@ -186,15 +188,21 @@
 			if (!update) return;
 			noteSession(conversationId, update.conversation);
 			const status = update.conversation?.status;
-			if (BUSY.has(status) && !busy) {
-				busy = true;
-				assistant = null;
+			const replyId = update.conversation?.status_assistant_message_id || null;
+			let turn = turns.get(conversationId);
+			// Busy with another reply than the known turn's: that one's end was never seen.
+			if (BUSY.has(status) && (!turn || (replyId && turn.replyId && replyId !== turn.replyId))) {
+				turn = { replyId, assistant: null };
+				turns.set(conversationId, turn);
 			}
+			if (!turn) return;
+			turn.replyId ??= replyId;
 			for (const m of update.messages ?? []) {
-				if (m.role === 'ROLE_ASSISTANT' && !isDivider(m) && (!assistant || (m.index ?? 0) >= (assistant.index ?? 0))) assistant = m;
+				if (m.role === 'ROLE_ASSISTANT' && !isDivider(m) && (!turn.assistant || (m.index ?? 0) >= (turn.assistant.index ?? 0))) turn.assistant = m;
 			}
-			if (ENDED.has(status) && busy) {
-				busy = false;
+			if (ENDED.has(status)) {
+				turns.delete(conversationId);
+				const { assistant } = turn;
 				post('turnSettled', {
 					orgId,
 					conversationId,

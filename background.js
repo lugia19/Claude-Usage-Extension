@@ -432,7 +432,10 @@ async function requestData(message, sender, orgId) {
 
 	if (conversationId) {
 		// Check conversation cache
-		const cached = await conversationCache.get(conversationId);
+		// Figures from before a send whose settle never reached us (a missed trigger, or a reply still
+		// running) are out of date: recompute instead of repeating them for the cache's lifetime.
+		const lastSend = newestPending(await getPendingBucket(orgId, conversationId));
+		const cached = lastSend && !lastSend.settled ? null : await conversationCache.get(conversationId);
 		if (cached) {
 			await Log(`Cache hit for conversation: ${conversationId}`);
 
