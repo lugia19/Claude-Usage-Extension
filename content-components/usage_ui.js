@@ -396,8 +396,23 @@ class UsageUI {
 
 		const elements = { container, content, toggle, desktopFooter, qolFooter, bugFooter, donateFooter };
 		toggle.addEventListener('click', () => this.setCollapsed(!this.state.collapsed));
+		this.hideWhileClipped(container);
 
 		return elements;
+	}
+
+	// The beta sidebar collapses by clipping its content to the icon rail: our block keeps its full
+	// width, so the container query in tracker-styles.css never matches (issue #212). Go by the width
+	// that is actually visible instead. The thresholds halve each time so that a collapse always
+	// crosses one, even with most of the block scrolled out of view.
+	hideWhileClipped(container) {
+		const threshold = Array.from({ length: 10 }, (_, i) => 2 ** -i);
+		new IntersectionObserver((entries) => {
+			const { isIntersecting, intersectionRect, boundingClientRect } = entries.at(-1);
+			if (!isIntersecting) return; // scrolled out of view or unmounted: says nothing about the width
+			const isClipped = intersectionRect.width < boundingClientRect.width - 1;
+			container.classList.toggle('ut-clipped', isClipped && intersectionRect.width <= 120);
+		}, { threshold: [0, ...threshold] }).observe(container);
 	}
 
 	createHeader() {

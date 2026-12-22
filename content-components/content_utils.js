@@ -436,7 +436,8 @@ function firstVisible(selector) {
 // used to be the <aside> itself; a layout under A/B test (issue #190, 2026-12) nests it as a <div>
 // inside a new <aside>, so match the class wherever it sits.
 function hasDframeShell() {
-	return !!document.querySelector('.dframe-sidebar');
+	// The beta sidebar (.kf-nav) no longer keeps the old .dframe-sidebar mounted underneath it.
+	return !!document.querySelector('.dframe-sidebar, .kf-nav');
 }
 
 // The direct child of `parent` that holds `el`, or null.
