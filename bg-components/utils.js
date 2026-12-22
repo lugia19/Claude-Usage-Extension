@@ -22,8 +22,10 @@ const CONFIG = {
 		"claude-fable-5-2": 8,
 		"claude-fable-5-1": 10,
 		"claude-fable-5": 10,
+		"claude-opus-5-6": 4,
 		"claude-opus-5-5": 4,
 		"claude-opus-5": 5,
+		"claude-sonnet-5-6": 2,
 		"claude-sonnet-5-5": 2,
 		"claude-haiku-5-5": { "weight": 0.1, "longWeight": 0.5, "longAbove": 100000 },
 		"claude-sonnet-5": 2,
@@ -54,8 +56,10 @@ const CONFIG = {
 		"fable 5.2": "claude-fable-5-2",
 		"fable 5.1": "claude-fable-5-1",
 		"fable 5": "claude-fable-5",
+		"opus 5.6": "claude-opus-5-6",
 		"opus 5.5": "claude-opus-5-5",
 		"opus 5": "claude-opus-5",
+		"sonnet 5.6": "claude-sonnet-5-6",
 		"sonnet 5.5": "claude-sonnet-5-5",
 		"sonnet 5": "claude-sonnet-5",
 		"haiku 5.5": "claude-haiku-5-5",
@@ -71,16 +75,16 @@ const CONFIG = {
 	// claude.ai's default picker selection depends on the plan: Max lands on Opus,
 	// every other tier on Sonnet.
 	"DEFAULT_MODEL_VERSION_BY_TIER": {
-		"claude_free": "claude-sonnet-5-5",
-		"claude_pro": "claude-sonnet-5-5",
-		"claude_team": "claude-sonnet-5-5",
-		"claude_max_5x": "claude-opus-5-5",
-		"claude_max_20x": "claude-opus-5-5"
+		"claude_free": "claude-sonnet-5-6",
+		"claude_pro": "claude-sonnet-5-6",
+		"claude_team": "claude-sonnet-5-6",
+		"claude_max_5x": "claude-opus-5-6",
+		"claude_max_20x": "claude-opus-5-6"
 	},
 	// Used only when the tier isn't known yet (e.g. a content script before the first
 	// updateUsage arrives). Matches the claude_free row, which is where an unresolvable
 	// tier already degrades to.
-	"DEFAULT_MODEL_VERSION": "claude-sonnet-5-5",
+	"DEFAULT_MODEL_VERSION": "claude-sonnet-5-6",
 	// Tokens priced for a merged-experience compaction summary. Its real size (CompactionDivider
 	// post_tokens) exists only in the new API, which this background can't call (see getData). Observed:
 	// 2629-9916, mean ~5.2K, and post_tokens itself overstated one measured summary by ~1.7x; summaries
@@ -101,11 +105,13 @@ const CONFIG = {
 	// Claude Code session: its get_context_usage maxTokens and autoCompactThreshold after the picker's
 	// set_model, measured 2026-10-09 (they don't match the article's Cowork column for Sonnet 5.5). The
 	// picker sends plain IDs, never a [1m] variant, so the 4.6 models get 200K there. A reading from the
-	// chat's own session beats this table (ConversationData.getContextWindow).
+	// chat's own session beats this table (ConversationData.getContextWindow). Opus 5.6 and Sonnet 5.6
+	// aren't measured: both columns are the article's (read 2026-12-22), compactAt is assumed like 5.5's.
 	"CONTEXT_WINDOWS": {
 		"claude-fable-5-2": { chat: 1000000, workspace: [1000000, 967000] },
 		"claude-fable-5-1": { chat: 1000000, workspace: [1000000, 967000] },
 		"claude-fable-5": { chat: 500000, workspace: [1000000, 967000] },
+		"claude-opus-5-6": { chat: 1000000, workspace: [1000000, 967000] },
 		"claude-opus-5-5": { chat: 1000000, workspace: [1000000, 967000] },
 		"claude-opus-5": { chat: 1000000, workspace: [1000000, 967000] },
 		"claude-opus-4-8": { chat: 500000, workspace: [1000000, 967000] },
@@ -113,6 +119,7 @@ const CONFIG = {
 		"claude-opus-4-6": { chat: 500000, workspace: [200000, 167000] },
 		"claude-opus-4-5": { chat: 200000, workspace: [200000, 167000] },
 		"claude-3-opus": { chat: 200000, workspace: [200000, 182904] },
+		"claude-sonnet-5-6": { chat: 1000000, workspace: [500000, 467000] },
 		"claude-sonnet-5-5": { chat: 1000000, workspace: [500000, 467000] },
 		"claude-sonnet-5": { chat: 1000000, workspace: [500000, 467000] },
 		"claude-sonnet-4-6": { chat: 500000, workspace: [200000, 167000] },
