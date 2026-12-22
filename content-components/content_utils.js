@@ -452,7 +452,9 @@ function getSidebarDesktopAnchor() {
 	// Sit above the recents, as in the dframe layout.
 	const kfRows = firstVisible('.kf-nav .kf-rows');
 	if (kfRows) {
-		const recents = kfRows.querySelector(':scope > .kn-history');
+		// On /code the open sidebar has no history list, only a link to it below the sessions.
+		const recents = kfRows.querySelector(':scope > .kn-history')
+			|| childContaining(kfRows, [...kfRows.querySelectorAll('a[href*="?view=chats"]')].at(-1));
 		return { parent: kfRows, referenceNode: recents, classes: { add: ['shrink-0'] } };
 	}
 
