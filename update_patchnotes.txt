@@ -1,2 +1,2 @@
-Fixed "Cached for", length and cost sometimes not updating after a reply: if the connection to claude.ai dropped mid-reply, the old numbers could stick around for up to an hour, even after a reload
-Changing the effort level in a chat correctly shows it as no longer cached again, with the right cost for the next message
+Support for Opus 5.6 and Sonnet 5.6: message costs and context window sizes are right for both
+The language dropdown in the settings is no longer see-through, and switches use claude.ai's own colors again
