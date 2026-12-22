@@ -1,2 +1,1 @@
-Support for Opus 5.6 and Sonnet 5.6: message costs and context window sizes are right for both
-The language dropdown in the settings is no longer see-through, and switches use claude.ai's own colors again
+Fixed the usage bars and links being squashed into the collapsed sidebar in claude.ai's new beta interface: they're now hidden until you open the sidebar again
