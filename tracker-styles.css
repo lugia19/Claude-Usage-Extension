@@ -173,6 +173,17 @@
    with a (0,2,2) selector, so a specificity race isn't worth it: just take the height back. */
 .ut-usage-sidebar {
 	height: auto !important;
+	container: ut-sidebar / inline-size;
+	align-self: stretch; /* a size container has no width of its own: unstretched, it would be 0 */
+}
+
+/* claude.ai's beta interface collapses the sidebar to an icon rail (~52px) instead of hiding it
+   (issue #212). Nothing of ours fits there, so hide it by width: no layout-specific collapsed state
+   to detect, and it follows the collapse animation. An open sidebar is well over 200px. */
+@container ut-sidebar (max-width: 120px) {
+	.ut-usage-sidebar > * {
+		display: none !important;
+	}
 }
 
 .ut-usage-sidebar:hover .ut-collapse-chevron,
