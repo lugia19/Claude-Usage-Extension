@@ -1,1 +1,1 @@
-Fixed the usage bars and links being squashed into the collapsed sidebar in claude.ai's new beta interface: they're now hidden until you open the sidebar again
+Fixed the usage bars not showing at all in claude.ai's beta sidebar: they're back above Recents, also on Claude Code
