@@ -434,9 +434,10 @@ function firstVisible(selector) {
 
 // The dframe shell: claude.ai's current layout, on the web and in the desktop client. Its sidebar
 // used to be the <aside> itself; a layout under A/B test (issue #190, 2026-12) nests it as a <div>
-// inside a new <aside>, so match the class wherever it sits.
+// inside a new <aside>, so match the class wherever it sits. The beta interface's sidebar (.kf-nav)
+// belongs to the same shell, but no longer keeps the old .dframe-sidebar mounted underneath it
+// (issue #212), so it counts on its own; getSidebarDesktopAnchor() mounts into either.
 function hasDframeShell() {
-	// The beta sidebar (.kf-nav) no longer keeps the old .dframe-sidebar mounted underneath it.
 	return !!document.querySelector('.dframe-sidebar, .kf-nav');
 }
 

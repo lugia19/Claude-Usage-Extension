@@ -405,11 +405,15 @@ class UsageUI {
 	// width, so the container query in tracker-styles.css never matches (issue #212). Go by the width
 	// that is actually visible instead. The thresholds halve each time so that a collapse always
 	// crosses one, even with most of the block scrolled out of view.
+	// A block that runs past the screen's edge is being cut by the viewport, not by a rail: the phone
+	// drawer sliding in or out. Leave the state alone then, or the block collapses and pops back
+	// during the animation, shifting the list under it.
 	hideWhileClipped(container) {
 		const threshold = Array.from({ length: 10 }, (_, i) => 2 ** -i);
 		new IntersectionObserver((entries) => {
-			const { isIntersecting, intersectionRect, boundingClientRect } = entries.at(-1);
+			const { isIntersecting, intersectionRect, boundingClientRect, rootBounds } = entries.at(-1);
 			if (!isIntersecting) return; // scrolled out of view or unmounted: says nothing about the width
+			if (rootBounds && (boundingClientRect.left < rootBounds.left - 1 || boundingClientRect.right > rootBounds.right + 1)) return;
 			const isClipped = intersectionRect.width < boundingClientRect.width - 1;
 			container.classList.toggle('ut-clipped', isClipped && intersectionRect.width <= 120);
 		}, { threshold: [0, ...threshold] }).observe(container);
