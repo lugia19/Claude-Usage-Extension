@@ -186,6 +186,18 @@
 	}
 }
 
+/* The same rail when claude.ai clips the sidebar's content instead of narrowing it: set by
+   hideWhileClipped() in usage_ui.js. The 1px keeps something for its observer to measure; the
+   margin takes it back, along with the block's own, so the rail's icons don't shift. */
+.ut-usage-sidebar.ut-clipped {
+	min-height: 1px;
+	margin-bottom: -1px !important;
+}
+
+.ut-usage-sidebar.ut-clipped > * {
+	display: none !important;
+}
+
 .ut-usage-sidebar:hover .ut-collapse-chevron,
 .ut-usage-toggle:focus-visible .ut-collapse-chevron,
 .ut-usage-sidebar.ut-collapsed .ut-collapse-chevron {

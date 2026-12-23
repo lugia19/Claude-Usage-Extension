@@ -436,7 +436,8 @@ function firstVisible(selector) {
 // used to be the <aside> itself; a layout under A/B test (issue #190, 2026-12) nests it as a <div>
 // inside a new <aside>, so match the class wherever it sits.
 function hasDframeShell() {
-	return !!document.querySelector('.dframe-sidebar');
+	// The beta sidebar (.kf-nav) no longer keeps the old .dframe-sidebar mounted underneath it.
+	return !!document.querySelector('.dframe-sidebar, .kf-nav');
 }
 
 // The direct child of `parent` that holds `el`, or null.
@@ -451,7 +452,9 @@ function getSidebarDesktopAnchor() {
 	// Sit above the recents, as in the dframe layout.
 	const kfRows = firstVisible('.kf-nav .kf-rows');
 	if (kfRows) {
-		const recents = kfRows.querySelector(':scope > .kn-history');
+		// On /code the open sidebar has no history list, only a link to it below the sessions.
+		const recents = kfRows.querySelector(':scope > .kn-history')
+			|| childContaining(kfRows, [...kfRows.querySelectorAll('a[href*="?view=chats"]')].at(-1));
 		return { parent: kfRows, referenceNode: recents, classes: { add: ['shrink-0'] } };
 	}
 
