@@ -292,6 +292,7 @@ document.addEventListener('ut:toggleSettings', () => {
 				set: (key, value) => browser.storage.local.set({ [key]: value }),
 			},
 			rateDelayDays: 7,
+			kofiCooldownDays: 7,
 			decorate: (card, kind) => {
 				card.element.querySelectorAll('a[href*="ko-fi.com"]').forEach(trackDonateClick);
 				if (kind !== 'version') return;
