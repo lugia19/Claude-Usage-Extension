@@ -402,10 +402,6 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	padding: 2px calc(2.6em + 30px) 8px 20px;
 }
 
-.ut-context-note {
-	margin-top: 6px;
-}
-
 .ut-context-swatch {
 	width: 10px;
 	height: 10px;
@@ -439,6 +435,14 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 
 .ut-context-crosshair {
 	opacity: 0.4;
+}
+
+/* Where the chat gets compacted: a reference line, so in the text's color, not the data's. */
+.ut-context-limit {
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-dasharray: 6 4;
+	opacity: 0.45;
 }
 
 .ut-context-mark {

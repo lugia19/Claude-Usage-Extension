@@ -309,7 +309,6 @@ function createSpaceUsed(conversationData, details) {
 		const mark = contextElement('ut-context-compact-at');
 		mark.style.insetInlineStart = `${compactAt / window * 100}%`;
 		bar.appendChild(mark);
-		section.appendChild(contextElement(`${CLAUDE_CLASSES.TEXT_MUTED} ut-context-note`, localize('length.tooltip_compaction', { tokens: fmtCompactNum(compactAt) })));
 	}
 	return section;
 }
@@ -347,23 +346,18 @@ const svgElement = (name, attributes = {}, text = '') => {
 	return element;
 };
 
-// The next round number up from `value`.
-function niceCeiling(value) {
-	const magnitude = 10 ** Math.floor(Math.log10(value));
-	return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(step => step * magnitude).find(step => step >= value);
-}
-
 // The context's size over the conversation: one line (dashed where estimated), the compaction marked, a
 // crosshair for the values. Spaced by the branch's messages (`index`) rather than by time: by time, the
-// busy days of a chat left alone for a month would be squeezed into a corner.
-function createHistoryChart(points, compactedIndex) {
+// busy days of a chat left alone for a month would be squeezed into a corner. Always up to the whole
+// context window, with the point where the chat gets compacted (null if unknown).
+function createHistoryChart(points, compactedIndex, { window, compactAt }) {
 	const WIDTH = 320;
-	const HEIGHT = 150;
+	const HEIGHT = 170;
 	const plot = { left: 36, right: WIDTH - 8, top: 16, bottom: HEIGHT - 20 };
 	const start = points[0].index;
 	const span = Math.max(points.at(-1).index - start, 0.001);
-	const step = niceCeiling(Math.max(...points.map(point => point.tokens)) / 3);
-	const ceiling = step * 3;
+	// Above the window only if the chat was larger once, under a model with a larger one.
+	const ceiling = Math.max(window, ...points.map(point => point.tokens));
 	const x = point => plot.left + (point.index - start) / span * (plot.right - plot.left);
 	const y = tokens => plot.bottom - tokens / ceiling * (plot.bottom - plot.top);
 	const last = points.at(-1);
@@ -372,10 +366,10 @@ function createHistoryChart(points, compactedIndex) {
 
 	const chart = contextElement('ut-context-chart');
 	const svg = svgElement('svg', { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', 'aria-label': localize('context.over_time') });
-	for (let i = 0; i <= 3; i++) {
+	for (const tokens of [0, ceiling / 2, ceiling]) {
 		svg.append(
-			svgElement('line', { class: 'ut-context-grid', x1: plot.left, x2: plot.right, y1: y(step * i), y2: y(step * i) }),
-			svgElement('text', { class: 'ut-context-axis', x: plot.left - 6, y: y(step * i) + 3.5, 'text-anchor': 'end' }, fmtCompactNum(step * i)));
+			svgElement('line', { class: 'ut-context-grid', x1: plot.left, x2: plot.right, y1: y(tokens), y2: y(tokens) }),
+			svgElement('text', { class: 'ut-context-axis', x: plot.left - 6, y: y(tokens) + 3.5, 'text-anchor': 'end' }, fmtCompactNum(tokens)));
 	}
 	const edge = sameDay ? { timeStyle: 'short' } : { month: 'short', day: 'numeric' };
 	svg.append(
@@ -391,7 +385,13 @@ function createHistoryChart(points, compactedIndex) {
 	if (estimated.length) {
 		svg.append(
 			svgElement('path', { class: 'ut-context-line ut-context-estimated', d: path([...estimated, measured[0]]) }),
-			svgElement('text', { class: 'ut-context-axis', x: plot.left, y: plot.top - 5 }, localize('context.estimated')));
+			svgElement('text', { class: 'ut-context-axis', x: plot.left + 4, y: y(estimated[0].tokens) - 12 }, localize('context.estimated')));
+	}
+
+	if (compactAt) {
+		svg.append(
+			svgElement('line', { class: 'ut-context-limit', x1: plot.left, x2: plot.right, y1: y(compactAt), y2: y(compactAt) }),
+			svgElement('text', { class: 'ut-context-axis', x: plot.left + 4, y: y(compactAt) - 4 }, localize('context.compacts_at', { tokens: fmtCompactNum(compactAt) })));
 	}
 
 	const mark = compactedIndex === null ? NaN : x({ index: compactedIndex });
@@ -567,7 +567,8 @@ function showContextPanel(conversationData) {
 		(hasTexts ? left : right).appendChild(history);
 		history.append(contextElement(CLAUDE_CLASSES.LABEL, localize('context.over_time')), loading());
 		reading('history', Promise.all([log.history(), tree()])).then(([points, messages] = []) => {
-			if (!points?.length) return history.remove();
+			const contextWindow = conversationData.getContextWindow(null);
+			if (!points?.length || !contextWindow) return history.remove();
 			const locate = branchLocator(messages);
 			const byIndex = new Map(); // one point per spot: its latest try
 			for (const point of points) {
@@ -584,7 +585,7 @@ function showContextPanel(conversationData) {
 			if (line.length < 2) return history.remove();
 			// Between the message the compacted turn answers and the next.
 			const compactedIndex = compactedAt ? locate(Date.parse(compactedAt)).index + 0.5 : null;
-			history.lastChild.replaceWith(createHistoryChart(line, compactedIndex));
+			history.lastChild.replaceWith(createHistoryChart(line, compactedIndex, contextWindow));
 		});
 	}
 	if (hasTexts) {
