@@ -245,7 +245,7 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
     translate: 0 var(--ut-title-band-extend, 0px);
 }
 
-/* The "Compacted" label when it opens the compaction window (length_ui.js, compaction_window.js) */
+/* The "Compacted" label when it opens the context panel (length_ui.js) */
 /* 16px tall in all, the line's own height: the header clips anything taller. */
 .ut-compacted-button {
 	display: inline-block;
@@ -278,20 +278,210 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	background-color: color-mix(in srgb, currentColor 15%, transparent);
 }
 
-.ut-compaction-window {
-	max-width: 40rem;
+/* The context panel (context_panel.js): numbers on the left, contents on the right; one column on
+   narrow screens. The three part colors are claude.ai's own panel's, per theme. */
+.ut-context-panel {
+	--ut-messages: #257de0;
+	--ut-connectors: #f47230;
+	--ut-instructions: #00b894;
+	--ut-context-box: color-mix(in srgb, currentColor 6%, transparent);
+	display: grid;
+	grid-template-columns: 20rem minmax(0, 1fr);
+	gap: 28px;
 }
 
-.ut-compaction-text {
+[data-mode="dark"] .ut-context-panel {
+	--ut-messages: #338ced;
+	--ut-connectors: #e76624;
+	--ut-instructions: #00a888;
+}
+
+.ut-context-modal {
+	max-width: 60rem;
+}
+
+.ut-context-numbers {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+
+.ut-context-total {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	column-gap: 8px;
+	margin-bottom: 10px;
+}
+
+.ut-context-figure {
+	font-size: 24px;
+	line-height: 30px;
+	font-weight: 600;
+}
+
+.ut-context-bar {
+	display: flex;
+	gap: 2px;
+	height: 8px;
+	border-radius: 4px;
+	overflow: hidden;
+	background-color: var(--cds-alpha-2, color-mix(in srgb, currentColor 12%, transparent));
+}
+
+.ut-context-segment {
+	min-width: 2px;
+}
+
+.ut-context-messages { background-color: var(--ut-messages); }
+.ut-context-connectors { background-color: var(--ut-connectors); }
+.ut-context-instructions { background-color: var(--ut-instructions); }
+
+.ut-context-legend {
+	display: grid;
+	grid-template-columns: 10px 1fr auto auto;
+	align-items: center;
+	gap: 4px 10px;
+	margin-top: 10px;
+}
+
+.ut-context-swatch {
+	width: 10px;
+	height: 10px;
+	border-radius: 2px;
+}
+
+.ut-context-number {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.ut-context-chart svg {
+	display: block;
+	width: 100%;
+	touch-action: pan-y;
+	cursor: crosshair;
+}
+
+.ut-context-axis {
+	font-size: 11px;
+	fill: currentColor;
+	opacity: 0.65;
+}
+
+.ut-context-grid,
+.ut-context-crosshair {
+	stroke: currentColor;
+	stroke-width: 1;
+	opacity: 0.15;
+}
+
+.ut-context-crosshair {
+	opacity: 0.4;
+}
+
+.ut-context-mark {
+	stroke: #de2929;
+	stroke-width: 1.5;
+	stroke-dasharray: 6 4;
+}
+
+.ut-context-line {
+	fill: none;
+	stroke: var(--ut-messages);
+	stroke-width: 2;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.ut-context-area {
+	fill: var(--ut-messages);
+	opacity: 0.1;
+}
+
+.ut-context-dot {
+	fill: var(--ut-messages);
+}
+
+.ut-context-readout {
+	margin-top: 4px;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Fixed height, so neither loading nor swapping which text is open moves anything else. */
+.ut-context-contents {
+	height: min(60vh, 34rem);
+}
+
+.ut-context-texts {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	height: 100%;
+}
+
+.ut-context-text {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.ut-context-text.ut-open {
+	flex: 1;
+}
+
+.ut-context-heading {
+	display: flex;
+	gap: 6px;
+	text-align: start;
+	cursor: pointer;
+}
+
+.ut-context-arrow {
+	font-size: 18px;
+	line-height: 1;
+	transition: transform 150ms;
+}
+
+.ut-open .ut-context-arrow {
+	transform: rotate(90deg);
+}
+
+.ut-context-body {
+	min-height: 0;
+	padding: 10px 14px;
+	border-radius: 8px;
+	background-color: var(--ut-context-box);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
-	padding: 8px 12px;
-	border-radius: 6px;
-	background-color: var(--cds-alpha-2, color-mix(in srgb, currentColor 10%, transparent));
 }
 
-.ut-compaction-text.ut-clamped {
-	max-height: 13.5em;
+.ut-open .ut-context-body {
+	overflow-y: auto;
+}
+
+/* The closed one: its first lines, fading out if there's more. */
+.ut-context-text:not(.ut-open) .ut-context-body {
+	max-height: 6.5em;
 	overflow: hidden;
 	cursor: pointer;
+}
+
+.ut-context-body.ut-cut {
+	mask-image: linear-gradient(#000 40%, transparent);
+}
+
+@media (max-width: 767px) {
+	.ut-context-panel {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.ut-context-contents {
+		height: auto;
+	}
+
+	.ut-open .ut-context-body {
+		max-height: 55vh;
+	}
 }

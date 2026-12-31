@@ -119,15 +119,15 @@ class LengthUI {
 		const length = document.createElement('span');
 		const max = document.createElement('span');
 		const compacted = document.createElement('span');
-		// Opens the compaction's window, when there's something to show (see renderCompactedLabel).
-		const openCompaction = () => {
-			if (hasCompactionDetails(this.state.conversationData)) showCompactionWindow(this.state.conversationData);
+		// Opens the context panel, when there's something to show (see renderCompactedLabel).
+		const openPanel = () => {
+			if (hasContextPanel(this.state.conversationData)) showContextPanel(this.state.conversationData);
 		};
-		compacted.addEventListener('click', openCompaction);
+		compacted.addEventListener('click', openPanel);
 		compacted.addEventListener('keydown', (e) => {
 			if (e.key !== 'Enter' && e.key !== ' ') return;
 			e.preventDefault();
-			openCompaction();
+			openPanel();
 		});
 		const cost = document.createElement('span');
 		const cached = document.createElement('span');
@@ -374,7 +374,7 @@ class LengthUI {
 	renderCompactedLabel() {
 		const { compacted } = this.elements.titleArea;
 		const { conversationData } = this.state;
-		const clickable = hasCompactionDetails(conversationData);
+		const clickable = hasContextPanel(conversationData);
 		const mobile = isMobileLayout();
 		const label = mobile ? '⟲' : localize('length.compacted') + (clickable ? ' ›' : '');
 		compacted.textContent = conversationData?.compacted ? label : '';

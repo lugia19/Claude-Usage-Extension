@@ -481,8 +481,8 @@ export class ConversationData {
 		// chat's: see getContextWindow.
 		this.workspaceUpgraded = data.workspaceUpgraded || false;
 		// That session's own reading, taken with its context size:
-		// { model, window, compactAt, sessionId, compactedAt }, compactedAt only while a compaction
-		// applies. Null when there is none.
+		// { model, window, compactAt, sessionId, compactedAt, breakdown }: compactedAt only while a
+		// compaction applies, breakdown as { messages, connectors, instructions }. Null when there is none.
 		this.sessionContext = data.sessionContext ?? null;
 	}
 

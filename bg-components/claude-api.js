@@ -1248,6 +1248,7 @@ class ConversationAPI {
 		let cachedUntil = next.conversationIsCachedUntil;
 		const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = real?.apiUsage ?? {};
 		const lengthIsExact = Number.isFinite(real?.totalTokens);
+		let breakdown = null;
 		if (lengthIsExact) {
 			const lastInput = input_tokens + cache_creation_input_tokens + cache_read_input_tokens;
 			const context = Math.max(real.totalTokens, lastInput + output_tokens);
@@ -1261,6 +1262,10 @@ class ConversationAPI {
 			lengthTokens = context;
 			// Everything in use but the messages: prompt, tools (MCP included), skills, memory.
 			systemPromptTokens = usedCategories.reduce((sum, c) => sum + c.tokens, 0) - messageTokens;
+			// The same three parts as claude.ai's own panel, for the context panel.
+			const connectors = usedCategories.filter(c => ['MCP tools', 'MCP server instructions', 'Skills'].includes(c.name))
+				.reduce((sum, c) => sum + c.tokens, 0);
+			breakdown = { messages: context - systemPromptTokens, connectors, instructions: systemPromptTokens - connectors };
 			// These figures are of a request that ran, so its cache is good for an hour from its reply. Not
 			// `next`'s answer: a compaction's marker lands after the reply of the turn it opened, and that
 			// analysis takes everything before a marker for uncached. (No lastInput: compacted, and nothing
@@ -1309,7 +1314,7 @@ class ConversationAPI {
 			sessionContext: lengthIsExact && Number.isFinite(real.maxTokens)
 				? {
 					model: real.model, window: real.maxTokens, compactAt: real.autoCompactThreshold ?? null,
-					sessionId: real.sessionId, compactedAt: real.lastCompactedAt ?? null
+					sessionId: real.sessionId, compactedAt: real.lastCompactedAt ?? null, breakdown
 				}
 				: null
 		});
