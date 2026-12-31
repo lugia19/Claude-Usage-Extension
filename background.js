@@ -436,7 +436,7 @@ async function requestData(message, sender, orgId) {
 		// running) are out of date: recompute instead of repeating them for the cache's lifetime.
 		const lastSend = newestPending(await getPendingBucket(orgId, conversationId));
 		const cached = lastSend && !lastSend.settled ? null : await conversationCache.get(conversationId);
-		if (cached) {
+		if (cached?.freshUntil > Date.now()) {
 			await Log(`Cache hit for conversation: ${conversationId}`);
 
 			// Swap to uncached costs if prompt cache has expired
@@ -1108,17 +1108,23 @@ async function refreshAllTabsUsage() {
 pendingRequests = new StoredMap("pendingRequests"); // conversationId -> {userId, tabId}
 scheduledNotifications = new StoredMap('scheduledNotifications');
 const conversationCache = new StoredMap("conversationCache");	// This is for convo stats
+// How long an entry is kept: it's the baseline of the estimate made when a reply's stream ends
+// (reportStreamCompletion), however long ago the previous turn was.
 const CONVERSATION_CACHE_TTL = 60 * 60 * 1000; // 60 minutes
+// How long requestData shows it as is (`freshUntil`). Nothing here hears about messages sent from
+// another device, so reopening a chat after this recomputes it.
+const CONVERSATION_FRESH_MS = 5 * 60 * 1000; // 5 minutes
 // Provisional entries written by reportStreamCompletion expire far sooner than real ones. The
 // authoritative pass normally overwrites them within a second or two; this only bounds how long a
 // stream-derived estimate can be served as fact if that pass never arrives.
 const PROVISIONAL_CACHE_TTL = 2 * 60 * 1000; // 2 minutes
 
-// An upgraded chat's estimate (its session couldn't be read) is kept only briefly, so the next load
+// An upgraded chat's estimate (its session couldn't be read) is shown only briefly, so the next load
 // tries the session again.
 function cacheConversation(conversationId, conversationData) {
 	const estimated = conversationData.workspaceUpgraded && !conversationData.sessionContext;
-	return conversationCache.set(conversationId, conversationData.toJSON(), estimated ? PROVISIONAL_CACHE_TTL : CONVERSATION_CACHE_TTL);
+	const freshUntil = Date.now() + (estimated ? PROVISIONAL_CACHE_TTL : CONVERSATION_FRESH_MS);
+	return conversationCache.set(conversationId, { ...conversationData.toJSON(), freshUntil }, CONVERSATION_CACHE_TTL);
 }
 const branchSwitchTimers = new Map(); // conversationId → timeoutId (debounce)
 
