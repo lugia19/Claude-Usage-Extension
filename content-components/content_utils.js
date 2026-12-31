@@ -43,14 +43,16 @@ function sendBackgroundMessage(message) {
 
 // Encode bytes as base64 (chunked to avoid stack overflow on large file downloads). Used to ship
 // proxyFetch response bodies back to the background, which rebuilds a Response from them.
-function bytesToBase64(buffer) {
-	const bytes = new Uint8Array(buffer);
-	let binary = '';
-	const chunk = 0x8000;
-	for (let i = 0; i < bytes.length; i += chunk) {
-		binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-	}
-	return btoa(binary);
+// Through FileReader, which hands over a plain string: in Firefox a fetched ArrayBuffer belongs to the
+// page, and so does a Uint8Array over it, whose subarray() then throws "Permission denied to access
+// property "constructor"".
+function blobToBase64(blob) {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(reader.result.split(',')[1] ?? '');
+		reader.onerror = () => reject(reader.error);
+		reader.readAsDataURL(blob);
+	});
 }
 
 // A token count in the UI language's compact form (1M, 500K; "1 Mio." in German), for context
@@ -369,13 +371,10 @@ browser.runtime.onMessage.addListener(async (message) => {
 	}
 	if (message.type === 'proxyFetch') {
 		// A fetch made as this page and shipped back to the background: Brave's transport (this tab's
-		// container) and every platform's page fetch (see ContainerStrategy.pageFetchFor). Firefox's
-		// content-script fetch carries the extension's origin; content.fetch is the page's own.
+		// container) and every platform's page fetch (see ContainerStrategy.pageFetchFor).
 		try {
-			const pageFetch = globalThis.content?.fetch ? (...args) => globalThis.content.fetch(...args) : fetch;
-			const r = await pageFetch(message.url, { ...(message.options || {}), credentials: 'include' });
-			const buf = await r.arrayBuffer();
-			return { ok: r.ok, status: r.status, statusText: r.statusText, body: bytesToBase64(buf) };
+			const r = await fetch(message.url, { ...(message.options || {}), credentials: 'include' });
+			return { ok: r.ok, status: r.status, statusText: r.statusText, body: await blobToBase64(await r.blob()) };
 		} catch (e) {
 			await Log("error", "proxyFetch failed:", message.url, e);
 			return { ok: false, status: 0, statusText: String(e), body: '' };

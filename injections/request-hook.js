@@ -4,15 +4,17 @@
 // back.
 //
 // Each matching request goes to the background through ClaudeExtBridge (relayed by
-// content-components/request_relay.js, which allow-lists these two types):
+// content-components/request_relay.js, which allow-lists these types):
 //   interceptedRequest   before the request goes out (onBeforeRequestHandler). A message send, from
 //                        /completion or a merged-experience PerformAction, comes as kind: 'send'
 //                        with its ids and body (see sendFromCompletion / sendFromPerformAction)
 //   interceptedResponse  once the response's headers are in (onCompletedHandler). The background
 //                        refetches whatever it needs, so the body is never read or waited for.
 //   turnSettled          a merged-experience turn ended on the page's StreamTimeline (onTurnSettled),
-//                        see watchTimeline. On a workspace-upgraded chat it also names the chat's
-//                        Claude Code session, which getInfo asks for the real context size
+//                        see watchTimeline
+//   workspaceSession     the page's timeline named a workspace-upgraded chat's Claude Code session (on
+//                        load, or mid-stream on the turn that upgrades it, so always before that turn
+//                        settles), which getInfo asks for the real context size
 // Page scripts can send the same messages; the background only treats them as a cue to refetch from
 // claude.ai itself, so a forged one costs at most an extra refresh.
 //
@@ -129,7 +131,9 @@
 	const sessionIds = new Map();
 	function noteSession(conversationId, conversation) {
 		const state = (conversation?.extras ?? []).find(e => e['@type']?.endsWith('.WorkspaceUpgradeState'));
-		if (state?.upgraded && state.session_id) sessionIds.set(conversationId, state.session_id);
+		if (!state?.upgraded || !state.session_id || sessionIds.get(conversationId) === state.session_id) return;
+		sessionIds.set(conversationId, state.session_id);
+		post('workspaceSession', { conversationId, sessionId: state.session_id });
 	}
 
 	// The turn in progress per conversation: { replyId, assistant }. Kept across streams, because one that
@@ -158,8 +162,6 @@
 	// turns). The turn's assistant message is the one with the highest index seen since it started;
 	// resumes send changes only, so it can be missing, and the background then goes by its newest
 	// unsettled send. A compaction divider is skipped: it isn't the turn's reply.
-	//
-	// On a workspace-upgraded chat the settle also carries the session id (see noteSession).
 	//
 	// The same stream carries the turn's message_limit (usually just before the settle, sometimes
 	// mid-turn, never on a stopped turn), which goes to sse_bridge like the completion SSE's.
@@ -208,7 +210,6 @@
 					conversationId,
 					assistantMessageId: assistant?.id ?? null,
 					stopReason: assistant?.stop_reason ?? null,
-					sessionId: sessionIds.get(conversationId) ?? null,
 				});
 			}
 		});

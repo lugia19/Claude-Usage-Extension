@@ -111,6 +111,58 @@ const PROFILE_TOKENS_TTL = 5 * 60 * 1000;
 const CONTEXT_USAGE_TIMEOUT_MS = 10000;
 const CONTEXT_USAGE_POLL_MS = 250;
 
+// A session counts as compacted when its messages take up less than this share of our estimate for
+// them, and at least this many tokens less. Our estimate normally runs low (it can't see thinking).
+const COMPACTED_MAX_RATIO = 0.8;
+const COMPACTED_MIN_DROP = 5000;
+
+// Each workspace-upgraded chat's Claude Code session (cse_...), as the page's timeline names it: no
+// endpoint the background can call does. Kept so later loads don't wait for the timeline.
+const workspaceSessions = new StoredMap("workspaceSessions");
+const WORKSPACE_SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
+// How long a load waits for the timeline to name a session not seen before.
+const WORKSPACE_SESSION_WAIT_MS = 5000;
+
+export async function noteWorkspaceSession(conversationId, sessionId) {
+	if (typeof conversationId !== 'string' || typeof sessionId !== 'string' || !/^cse_\w+$/.test(sessionId)) return;
+	if (await workspaceSessions.get(conversationId) === sessionId) return;
+	await workspaceSessions.prune(); // most keys are never read again: see StoredMap.prune
+	await workspaceSessions.set(conversationId, sessionId, WORKSPACE_SESSION_TTL);
+}
+
+async function findWorkspaceSession(conversationId) {
+	const deadline = Date.now() + WORKSPACE_SESSION_WAIT_MS;
+	do {
+		const sessionId = await workspaceSessions.get(conversationId);
+		if (sessionId) return sessionId;
+		await sleep(CONTEXT_USAGE_POLL_MS);
+	} while (Date.now() < deadline);
+	await Log("warn", "No session known for upgraded chat", conversationId);
+	return null;
+}
+
+// Whether the tree ends on its newest message. If not, the user switched to an older branch, and the
+// session still holds the one it last ran.
+function endsOnNewestMessage(tree) {
+	const messages = tree?.chat_messages ?? [];
+	const leaf = messages.find(m => m.uuid === tree.current_leaf_message_uuid);
+	return !!leaf && messages.every(m => Date.parse(m.created_at) <= Date.parse(leaf.created_at));
+}
+
+// The newest get_context_usage answer in a session's events (newest first), if no turn, rewind,
+// compaction or model change came after it. The page's other control requests don't count: it sends
+// some whenever a chat is opened (mcp_set_servers, remote_tools_reannounce...).
+function currentContextAnswer(events) {
+	for (const { payload } of events ?? []) {
+		const answer = payload?.type === 'control_response' && payload.response?.subtype === 'success' ? payload.response.response : null;
+		if (Number.isFinite(answer?.totalTokens)) return answer;
+		const changesContext = ['user', 'assistant'].includes(payload?.type) || payload?.subtype === 'compact_boundary' ||
+			(payload?.type === 'control_request' && ['rewind_conversation', 'set_model'].includes(payload.request?.subtype));
+		if (changesContext) return null;
+	}
+	return null;
+}
+
 // Last usage the completion stream reported, per org. Not a cache of anything fetchable - on the
 // free plan it is the only copy that exists, so nothing can refill it but another message.
 const sseUsageCache = new StoredMap("sseUsage");
@@ -885,11 +937,11 @@ class ConversationAPI {
 	//
 	// Made by the tab (pageFetchImpl): that API refuses the extension's origin (the background's POST
 	// gets 401 "Credential is invalid", though its GETs work). The request and its answer stay in the
-	// session's event log for good, so getInfo asks only when the authoritative pass hands it the
-	// session of a turn that just settled: never on load or on a timer.
-	async getContextUsage(sessionId) {
+	// session's event log for good, so `reuse` (every read but a settled turn's) first looks for an
+	// answer already there that still holds, and otherwise wakes the session: one that went to sleep
+	// (seen a minute after a turn) doesn't answer.
+	async getContextUsage(sessionId, { reuse = false } = {}) {
 		const pageFetch = this.api.pageFetchImpl;
-		if (!pageFetch) return null;
 		const deadline = Date.now() + CONTEXT_USAGE_TIMEOUT_MS;
 		// The tab's fetch has no abort signal across the message boundary, so each call races the deadline.
 		const beforeDeadline = (promise) => Promise.race([promise, sleep(Math.max(deadline - Date.now(), 0)).then(() => null)]);
@@ -902,6 +954,13 @@ class ConversationAPI {
 		};
 		const requestId = `claude-usage-tracker-${crypto.randomUUID()}`;
 		try {
+			if (reuse) {
+				const page = await beforeDeadline(pageFetch(`${url}?limit=100&sort_order=desc`, { method: 'GET', headers }));
+				const answer = page?.ok ? currentContextAnswer((await page.json()).data) : null;
+				if (answer) return answer;
+				// Not awaited: the session answers once awake, whichever of the two requests lands first.
+				this.wakeSession();
+			}
 			const sent = await beforeDeadline(pageFetch(url, {
 				method: 'POST',
 				headers: { ...headers, 'content-type': 'application/json' },
@@ -929,6 +988,23 @@ class ConversationAPI {
 		return null;
 	}
 
+	// Wakes a workspace-upgraded chat's session the way claude.ai does on the composer's first
+	// keystroke: a warm_turn action. No reply, no message, nothing changed in the chat; the session is up
+	// ~0.5s later (tested 2026-12-31). From the tab, like getContextUsage: the RPC API checks the origin.
+	// (common's net.js builds these requests too, bardRpcRequest, but for code running in the page.)
+	async wakeSession() {
+		try {
+			const response = await this.api.pageFetchImpl('https://claude.ai/claudeai-rpc/anthropic.bard.api.v1alpha.ConversationService/PerformAction', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', 'connect-protocol-version': '1', 'x-organization-uuid': this.api.orgId },
+				body: JSON.stringify({ header: { conversationId: this.conversationId }, warmTurn: { intendedSend: {} } }),
+			});
+			await Log(response.ok ? "debug" : "warn", "Woke the session of", this.conversationId, "- status", response.status);
+		} catch (e) {
+			await Log("warn", "Waking the session of", this.conversationId, "failed:", e);
+		}
+	}
+
 	// Single pass. Everything the conversation costs - now and next message - comes out of one tree
 	// fetch, one walk and one tokenization of each message.
 	//
@@ -938,13 +1014,18 @@ class ConversationAPI {
 	// anchor. getCachingInfo now returns both boundaries from one analysis, so the walk below
 	// accumulates the "now" and "next" figures side by side instead.
 	//
-	// `sessionId`: a workspace-upgraded chat's Claude Code session, passed only by the authoritative
-	// pass of a settled turn. Its real context size then replaces the estimate (see getContextUsage).
-	async getInfo(isNewMessage, sessionId = null) {
+	// On a workspace-upgraded chat the real context size, read from its Claude Code session, replaces
+	// the estimate whenever it can be had (see getContextUsage). `settled`: a turn just ended there, so
+	// the session is awake, on this branch, and past any logged answer. Otherwise it's asked only if it
+	// is on the branch shown.
+	async getInfo(isNewMessage, { settled = false } = {}) {
 		await Log("API: Requesting information for conversation:", this.conversationId);
-		// Started first: it runs alongside the tokenizing below.
-		const contextUsage = sessionId ? this.getContextUsage(sessionId) : null;
 		const conversationData = await this.getData(true);
+		// Not awaited yet: it runs alongside the tokenizing below.
+		const askSession = conversationData.workspace_upgraded && this.api.pageFetchImpl && (settled || endsOnNewestMessage(conversationData));
+		const contextUsage = askSession
+			? findWorkspaceSession(this.conversationId).then(id => id && this.getContextUsage(id, { reuse: !settled }))
+			: null;
 		const cachingInfo = await this.getCachingInfo(isNewMessage);
 		if (!cachingInfo) {
 			// Something is VERY wrong if we can't get caching info - return base prompt cost as fallback
@@ -968,9 +1049,9 @@ class ConversationAPI {
 
 		const { currentTrunk, compactionIdx, turnIdx, outputIdx, now, next } = cachingInfo;
 		const conversationIsCached = now.conversationIsCached;
-		// How many times the current branch was compacted, for the length's indicator. Only the
-		// latest boundary matters for pricing (compactionIdx); the earlier ones are inside its summary.
-		const compactions = currentTrunk.filter((m, i) => m.compaction_summary?.length || isCompactionDivider(m, currentTrunk[i - 1])).length;
+		// For the length's indicator. A session's real size can also reveal a compaction the branch
+		// doesn't show (below).
+		let compacted = compactionIdx >= 0;
 
 		// Initialize token counting. Two cache flags walk the trunk in parallel: `now` prices this
 		// message, `next` prices the one after it. They differ only in where the boundary sits.
@@ -1187,34 +1268,49 @@ class ConversationAPI {
 
 		// A workspace-upgraded chat's real context size, read from its Claude Code session, replaces
 		// the token figures above; the estimate still
-		// supplies the reply's output surcharge, the model and the cache expiry. The last request's
+		// supplies the reply's output surcharge and the model. The last request's
 		// usage (apiUsage) prices this message: its input split, plus its reply at 1x (the walk's share
 		// in the estimate). The next request reads at least that input plus that reply, and totalTokens
 		// doesn't always include the reply yet (measured both ways), hence the max; only what the last
 		// request didn't send (the final reply, mostly) is new to the cache.
 		const real = await contextUsage;
+		// Forward-looking: it answers "will the NEXT message be cached", so it comes from the `next`
+		// boundary, where the just-sent message is allowed to hold its anchor. Without this the first
+		// message of a conversation reports uncached until a reload or a second message.
+		let cachedUntil = next.conversationIsCachedUntil;
 		const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = real?.apiUsage ?? {};
 		const lengthIsExact = Number.isFinite(real?.totalTokens);
 		if (lengthIsExact) {
 			const lastInput = input_tokens + cache_creation_input_tokens + cache_read_input_tokens;
 			const context = Math.max(real.totalTokens, lastInput + output_tokens);
-			const used = (name) => real.categories?.find(c => c.name === name && c.kind === 'used')?.tokens ?? 0;
+			const usedCategories = (real.categories ?? []).filter(c => c.kind === 'used');
+			const messageTokens = usedCategories.find(c => c.name === 'Messages')?.tokens ?? 0;
 			await Log(`Context of ${this.conversationId} from its session: ${context} tokens (estimated ${Math.round(lengthTokens)})`);
+			// The marker can sit on another branch: going back to a message the compaction kept word for word
+			// leaves the session compacted (going back further undoes it, and the tree can't tell which
+			// happened). So a session holding far less than the messages shown was compacted too.
+			const estimatedMessageTokens = lengthTokens - systemPromptTokens;
+			if (messageTokens > 0 && messageTokens < estimatedMessageTokens * COMPACTED_MAX_RATIO &&
+				estimatedMessageTokens - messageTokens >= COMPACTED_MIN_DROP) compacted = true;
 			lengthTokens = context;
-			systemPromptTokens = used('System prompt') + used('System tools') + used('Skills');
-			costTokens = input_tokens + cache_creation_input_tokens + cache_read_input_tokens * CONFIG.CACHING_MULTIPLIER + output_tokens + outputSurcharge;
+			// Everything in use but the messages: prompt, tools (MCP included), skills, memory.
+			systemPromptTokens = usedCategories.reduce((sum, c) => sum + c.tokens, 0) - messageTokens;
+			// These figures are of a request that ran, so its cache is good for an hour from its reply. Not
+			// `next`'s answer: a compaction's marker lands after the reply of the turn it opened, and that
+			// analysis takes everything before a marker for uncached. (No lastInput: compacted, and nothing
+			// sent since.) Once expired, what the request read from the cache is full price.
+			if (lastInput > 0 && outputIdx >= 0) cachedUntil = Date.parse(currentTrunk[outputIdx].created_at) + CONFIG.TOKEN_CACHING_DURATION_MS;
+			if (cachedUntil <= Date.now()) cachedUntil = null;
+			const readRate = cachedUntil ? CONFIG.CACHING_MULTIPLIER : 1;
+			costTokens = input_tokens + cache_creation_input_tokens + cache_read_input_tokens * readRate + output_tokens + outputSurcharge;
 			uncachedCostTokens = lastInput + output_tokens + outputSurcharge;
-			futureCostTokens = (context - lastInput) + lastInput * CONFIG.CACHING_MULTIPLIER + outputSurcharge;
+			futureCostTokens = (context - lastInput) + lastInput * readRate + outputSurcharge;
 			uncachedFutureCostTokens = context + outputSurcharge;
 		}
 
 		// Step 12: Future cost — straight out of the same walk now, no second pass.
 		const futureCost = Math.round(futureCostTokens);
 		const uncachedFutureCost = Math.round(uncachedFutureCostTokens);
-		// Forward-looking: it answers "will the NEXT message be cached", so it comes from the `next`
-		// boundary, where the just-sent message is allowed to hold its anchor. Without this the first
-		// message of a conversation reports uncached until a reload or a second message.
-		const cachedUntil = next.conversationIsCachedUntil;
 
 		let lastMessageTimestamp = null;
 		const lastRawMessage = currentTrunk[turnIdx];
@@ -1239,7 +1335,7 @@ class ConversationAPI {
 			settings: effectiveSettings,
 			lastMessageTimestamp: lastMessageTimestamp,
 			lengthIsEstimate: lengthIsEstimate && !lengthIsExact,
-			compactions,
+			compacted,
 			orgId: this.api.orgId,
 			workspaceUpgraded: !!conversationData.workspace_upgraded,
 			// The session's own context window, which beats CONFIG.CONTEXT_WINDOWS (see getContextWindow).

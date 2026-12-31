@@ -473,13 +473,13 @@ export class ConversationData {
 		this.settings = data.settings || {};
 		this.lastMessageTimestamp = data.lastMessageTimestamp || null; // Timestamp of the last message in the conversation
 		this.lengthIsEstimate = data.lengthIsEstimate || false; // True if length may be inaccurate due to features
-		this.compactions = data.compactions || 0; // Compactions on the current branch; length counts from the latest
+		this.compacted = !!data.compacted; // Earlier messages were replaced by a summary; length counts from there
 		this.orgId = data.orgId || null;
 
 		// Runs on a Claude Code session (workspace-upgraded), whose context window differs from a plain
 		// chat's: see getContextWindow.
 		this.workspaceUpgraded = data.workspaceUpgraded || false;
-		// That session's own reading, taken with its context size on a settled turn:
+		// That session's own reading, taken with its context size:
 		// { model, window, compactAt }. Null when there is none.
 		this.sessionContext = data.sessionContext ?? null;
 	}
@@ -608,7 +608,7 @@ export class ConversationData {
 			settings: this.settings,
 			lastMessageTimestamp: this.lastMessageTimestamp,
 			lengthIsEstimate: this.lengthIsEstimate,
-			compactions: this.compactions,
+			compacted: this.compacted,
 			orgId: this.orgId,
 			workspaceUpgraded: this.workspaceUpgraded,
 			sessionContext: this.sessionContext
