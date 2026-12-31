@@ -1268,12 +1268,16 @@ class ConversationAPI {
 
 		// A workspace-upgraded chat's real context size, read from its Claude Code session, replaces
 		// the token figures above; the estimate still
-		// supplies the reply's output surcharge, the model and the cache expiry. The last request's
+		// supplies the reply's output surcharge and the model. The last request's
 		// usage (apiUsage) prices this message: its input split, plus its reply at 1x (the walk's share
 		// in the estimate). The next request reads at least that input plus that reply, and totalTokens
 		// doesn't always include the reply yet (measured both ways), hence the max; only what the last
 		// request didn't send (the final reply, mostly) is new to the cache.
 		const real = await contextUsage;
+		// Forward-looking: it answers "will the NEXT message be cached", so it comes from the `next`
+		// boundary, where the just-sent message is allowed to hold its anchor. Without this the first
+		// message of a conversation reports uncached until a reload or a second message.
+		let cachedUntil = next.conversationIsCachedUntil;
 		const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = real?.apiUsage ?? {};
 		const lengthIsExact = Number.isFinite(real?.totalTokens);
 		if (lengthIsExact) {
@@ -1291,8 +1295,13 @@ class ConversationAPI {
 			lengthTokens = context;
 			// Everything in use but the messages: prompt, tools (MCP included), skills, memory.
 			systemPromptTokens = usedCategories.reduce((sum, c) => sum + c.tokens, 0) - messageTokens;
-			// Once the prompt cache has expired (a later load), what the last request read from it is full price.
-			const readRate = next.conversationIsCached ? CONFIG.CACHING_MULTIPLIER : 1;
+			// These figures are of a request that ran, so its cache is good for an hour from its reply. Not
+			// `next`'s answer: a compaction's marker lands after the reply of the turn it opened, and that
+			// analysis takes everything before a marker for uncached. (No lastInput: compacted, and nothing
+			// sent since.) Once expired, what the request read from the cache is full price.
+			if (lastInput > 0 && outputIdx >= 0) cachedUntil = Date.parse(currentTrunk[outputIdx].created_at) + CONFIG.TOKEN_CACHING_DURATION_MS;
+			if (cachedUntil <= Date.now()) cachedUntil = null;
+			const readRate = cachedUntil ? CONFIG.CACHING_MULTIPLIER : 1;
 			costTokens = input_tokens + cache_creation_input_tokens + cache_read_input_tokens * readRate + output_tokens + outputSurcharge;
 			uncachedCostTokens = lastInput + output_tokens + outputSurcharge;
 			futureCostTokens = (context - lastInput) + lastInput * readRate + outputSurcharge;
@@ -1302,10 +1311,6 @@ class ConversationAPI {
 		// Step 12: Future cost — straight out of the same walk now, no second pass.
 		const futureCost = Math.round(futureCostTokens);
 		const uncachedFutureCost = Math.round(uncachedFutureCostTokens);
-		// Forward-looking: it answers "will the NEXT message be cached", so it comes from the `next`
-		// boundary, where the just-sent message is allowed to hold its anchor. Without this the first
-		// message of a conversation reports uncached until a reload or a second message.
-		const cachedUntil = next.conversationIsCachedUntil;
 
 		let lastMessageTimestamp = null;
 		const lastRawMessage = currentTrunk[turnIdx];
