@@ -1,1 +1,4 @@
-Fixed "Compacted" sometimes showing on chats that were never compacted, mostly ones with files: it now comes from Claude itself
+New: a small gauge next to the model picker shows how full the context is, in chats Claude moved into a workspace (to run code or work with files). Click it to see what fills the context, how it grew over the conversation, and, if the chat was compacted, the summary Claude is working from
+Fixed the compaction point in the "Max" tooltip: chats are compacted earlier than it said (at about 784K on models with a 1M window)
+Fixed reloading a chat sometimes showing an estimated length instead of Claude's own count
+Fixed text being cut off on phones in Italian, German and other languages with longer words
