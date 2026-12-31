@@ -50,11 +50,11 @@ Most numbers have a tooltip explaining them.
 - Costs are always estimates. Research mostly runs on Anthropic's side, so its cost can't be tracked.
 - On the free plan, Claude reports less about your limits, so they may only show up after you send a message, or not at all.
 
-Estimates use [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer), adjusted for Claude. You can also set an Anthropic API key in the settings, to count tokens through Anthropic's API instead.
+Estimates use [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer), adjusted for Claude.
 
 ## Privacy
 
-There's no account, no analytics and no server. The extension only talks to claude.ai (and to Anthropic's API, if you add your own API key in the settings). For full details, see the [privacy policy](PRIVACY.md).
+There's no account, no analytics and no server. The extension only talks to claude.ai. For full details, see the [privacy policy](PRIVACY.md).
 
 ## UI
 

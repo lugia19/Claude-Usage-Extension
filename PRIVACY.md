@@ -15,10 +15,10 @@ What it stores
 
 Where data is sent
 - claude.ai: the extension asks it for the information above.
-- Anthropic's API (api.anthropic.com): only if you enter your own API key in the settings. The text and files being counted are then sent there, with your key, to count their tokens. The key is stored in your browser.
 - Nowhere else. Your data is not shared or sold.
 
 Previous versions
+- Up to version 6.6.1, you could enter an Anthropic API key to count tokens through Anthropic's API. That was removed, and updating deletes the saved key.
 - Older versions synchronized usage figures between devices through Firebase. That was removed, and the extension no longer connects to it.
 
 Questions
