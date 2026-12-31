@@ -479,7 +479,7 @@ export class ConversationData {
 		// Runs on a Claude Code session (workspace-upgraded), whose context window differs from a plain
 		// chat's: see getContextWindow.
 		this.workspaceUpgraded = data.workspaceUpgraded || false;
-		// That session's own reading, taken with its context size on a settled turn:
+		// That session's own reading, taken with its context size:
 		// { model, window, compactAt }. Null when there is none.
 		this.sessionContext = data.sessionContext ?? null;
 	}

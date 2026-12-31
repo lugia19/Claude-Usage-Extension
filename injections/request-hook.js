@@ -11,10 +11,10 @@
 //   interceptedResponse  once the response's headers are in (onCompletedHandler). The background
 //                        refetches whatever it needs, so the body is never read or waited for.
 //   turnSettled          a merged-experience turn ended on the page's StreamTimeline (onTurnSettled),
-//                        see watchTimeline. On a workspace-upgraded chat it also names the chat's
-//                        Claude Code session, which getInfo asks for the real context size
-//   workspaceSession     the page's timeline named a workspace-upgraded chat's session (on load, or
-//                        mid-stream on the turn that upgrades it), so a load can ask it too
+//                        see watchTimeline
+//   workspaceSession     the page's timeline named a workspace-upgraded chat's Claude Code session (on
+//                        load, or mid-stream on the turn that upgrades it, so always before that turn
+//                        settles), which getInfo asks for the real context size
 // Page scripts can send the same messages; the background only treats them as a cue to refetch from
 // claude.ai itself, so a forged one costs at most an extra refresh.
 //
@@ -163,8 +163,6 @@
 	// resumes send changes only, so it can be missing, and the background then goes by its newest
 	// unsettled send. A compaction divider is skipped: it isn't the turn's reply.
 	//
-	// On a workspace-upgraded chat the settle also carries the session id (see noteSession).
-	//
 	// The same stream carries the turn's message_limit (usually just before the settle, sometimes
 	// mid-turn, never on a stopped turn), which goes to sse_bridge like the completion SSE's.
 	async function watchTimeline(response, source) {
@@ -212,7 +210,6 @@
 					conversationId,
 					assistantMessageId: assistant?.id ?? null,
 					stopReason: assistant?.stop_reason ?? null,
-					sessionId: sessionIds.get(conversationId) ?? null,
 				});
 			}
 		});

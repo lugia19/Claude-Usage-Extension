@@ -420,7 +420,7 @@ messageRegistry.register('reportBrave', async (message) => {
 
 // Complex handlers
 async function requestData(message, sender, orgId) {
-	const { conversationId } = message;
+	const { conversationId, cacheExpired } = message;
 	if (!orgId) return; // no org cookie: nothing to fetch for
 
 	const api = getStrategy().apiForTab(sender.tab, orgId);
@@ -436,7 +436,9 @@ async function requestData(message, sender, orgId) {
 		// running) are out of date: recompute instead of repeating them for the cache's lifetime.
 		const lastSend = newestPending(await getPendingBucket(orgId, conversationId));
 		const cached = lastSend && !lastSend.settled ? null : await conversationCache.get(conversationId);
-		if (cached?.freshUntil > Date.now()) {
+		// cacheExpired: an open chat's prompt cache ran out. The entry already has the uncached costs, so
+		// there's nothing to recompute, however old it is.
+		if (cached && (cacheExpired || cached.freshUntil > Date.now())) {
 			await Log(`Cache hit for conversation: ${conversationId}`);
 
 			// Swap to uncached costs if prompt cache has expired
@@ -564,9 +566,10 @@ async function reportStreamCompletion(message, sender, orgId) {
 	provisional.lengthIsEstimate = !!(cached.lengthIsEstimate || message.unreliable ||
 		pending.hasAttachments || !appendOk);
 
-	// Short TTL, unlike the authoritative 60 minutes: if the real pass never lands, requestData
-	// would otherwise serve this estimate as fact for the rest of the hour.
-	await conversationCache.set(conversationId, provisional, PROVISIONAL_CACHE_TTL);
+	// Never fresh: if the real pass doesn't land, requestData recomputes rather than serving this
+	// estimate as fact. It's kept only as the next one's baseline.
+	provisional.freshUntil = 0;
+	await conversationCache.set(conversationId, provisional, CONVERSATION_CACHE_TTL);
 
 	await Log("Stream completion: provisional length", provisional.length,
 		"futureCost", provisional.futureCost, "(assistant", assistantTokens,
@@ -681,10 +684,7 @@ async function handleMessageFromContent(message, sender) {
 // `api` is passed in rather than derived because the caller is a request handler and has to
 // build it from `details` (the tab the request came from) via the active container strategy.
 //
-// `sessionId`: on a workspace-upgraded chat, the settle also names the chat's Claude Code session,
-// and getInfo reads the real context size from it. The other getInfo callers (a load, a branch
-// switch) don't have it at hand; getInfo looks it up itself.
-async function runAuthoritativePass({ orgId, conversationId, api, tabId, expectedTurn, sessionId }) {
+async function runAuthoritativePass({ orgId, conversationId, api, tabId, expectedTurn }) {
 	await Log("Running authoritative pass for", conversationId, expectedTurn !== undefined ? `(stream settle, turn ${expectedTurn})` : '');
 
 	// Fetch current usage limits from endpoint, and send them out before getInfo, which can wait on a
@@ -727,7 +727,7 @@ async function runAuthoritativePass({ orgId, conversationId, api, tabId, expecte
 	// one-shot side effects (lifetime token counter, usage delta log) fire exactly once.
 	const alreadyCounted = !!pendingRequest?.settled;
 
-	const conversationData = await conversation.getInfo(isNewMessage, sessionId);
+	const conversationData = await conversation.getInfo(isNewMessage, { settled: expectedTurn !== undefined });
 
 	if (!conversationData) {
 		await Log("warn", "Could not get conversation data, exiting...");
@@ -970,15 +970,15 @@ async function onBeforeRequestHandler(details) {
 // stream reconnect; then the newest turn sent here and not yet priced stands in, so the pass still
 // waits for the tree to show it rather than pricing whatever leaf the first read has.
 async function onTurnSettled(details) {
-	const { orgId, conversationId, assistantMessageId, stopReason, sessionId } = details;
+	const { orgId, conversationId, assistantMessageId, stopReason } = details;
 	if (!orgId || !conversationId) return;
 	let expectedTurn = assistantMessageId || null;
 	if (!expectedTurn) {
 		const unsettled = Object.values(await getPendingBucket(orgId, conversationId)).filter(e => !e.settled);
 		expectedTurn = newestPending(Object.fromEntries(unsettled.map(e => [e.turnUuid, e])))?.turnUuid ?? null;
 	}
-	await Log("Turn settled:", conversationId, assistantMessageId ?? `(no id; newest unsettled send: ${expectedTurn})`, stopReason, sessionId ?? '');
-	triggerAuthoritativePass(details, orgId, conversationId, { expectedTurn, sessionId: typeof sessionId === 'string' ? sessionId : null });
+	await Log("Turn settled:", conversationId, assistantMessageId ?? `(no id; newest unsettled send: ${expectedTurn})`, stopReason);
+	triggerAuthoritativePass(details, orgId, conversationId, { expectedTurn });
 }
 
 async function onCompletedHandler(details) {
@@ -1114,16 +1114,13 @@ const CONVERSATION_CACHE_TTL = 60 * 60 * 1000; // 60 minutes
 // How long requestData shows it as is (`freshUntil`). Nothing here hears about messages sent from
 // another device, so reopening a chat after this recomputes it.
 const CONVERSATION_FRESH_MS = 5 * 60 * 1000; // 5 minutes
-// Provisional entries written by reportStreamCompletion expire far sooner than real ones. The
-// authoritative pass normally overwrites them within a second or two; this only bounds how long a
-// stream-derived estimate can be served as fact if that pass never arrives.
-const PROVISIONAL_CACHE_TTL = 2 * 60 * 1000; // 2 minutes
-
-// An upgraded chat's estimate (its session couldn't be read) is shown only briefly, so the next load
+// The same for an upgraded chat's estimate (its session couldn't be read): shorter, so the next load
 // tries the session again.
+const ESTIMATE_FRESH_MS = 2 * 60 * 1000; // 2 minutes
+
 function cacheConversation(conversationId, conversationData) {
 	const estimated = conversationData.workspaceUpgraded && !conversationData.sessionContext;
-	const freshUntil = Date.now() + (estimated ? PROVISIONAL_CACHE_TTL : CONVERSATION_FRESH_MS);
+	const freshUntil = Date.now() + (estimated ? ESTIMATE_FRESH_MS : CONVERSATION_FRESH_MS);
 	return conversationCache.set(conversationId, { ...conversationData.toJSON(), freshUntil }, CONVERSATION_CACHE_TTL);
 }
 const branchSwitchTimers = new Map(); // conversationId → timeoutId (debounce)

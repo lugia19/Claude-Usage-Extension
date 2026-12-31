@@ -372,7 +372,7 @@ class LengthUI {
 
 		let elements;
 		if (isMobileLayout()) {
-			// No room for compacted, max or cost on a phone: the line already fills it.
+			// No room for the compacted label, max or cost on a phone: the line already fills it.
 			elements = [length, cached].filter(el => el.innerHTML);
 		} else {
 			elements = [length, compacted, max, cost, cached].filter(el => el.innerHTML);
@@ -609,10 +609,11 @@ class LengthUI {
 				this.tickOutlook();
 				const cacheExpired = this.renderCachedTime();
 				if (cacheExpired && this.state.conversationData?.conversationId) {
-					// Request fresh data since futureCost needs recalculating without cache
+					// futureCost has to be shown without the cache from now on
 					sendBackgroundMessage({
 						type: 'requestData',
-						conversationId: this.state.conversationData.conversationId
+						conversationId: this.state.conversationData.conversationId,
+						cacheExpired: true
 					});
 				}
 				this.mountTitleArea();
