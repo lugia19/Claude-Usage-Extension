@@ -2,3 +2,4 @@ New: a small gauge next to the model picker shows how full the context is, in ch
 Fixed the compaction point in the "Max" tooltip: chats are compacted earlier than it said (at about 784K on models with a 1M window)
 Fixed reloading a chat sometimes showing an estimated length instead of Claude's own count
 Fixed text being cut off on phones in Italian, German and other languages with longer words
+Removed the Anthropic API key setting: it only made some estimates a little better, and your saved key is deleted. The extension now only talks to claude.ai

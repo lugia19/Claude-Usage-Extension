@@ -232,9 +232,9 @@ function fillEstimatedCaps(caps) {
 CONFIG.ESTIMATED_CAPS = fillEstimatedCaps(CONFIG.ESTIMATED_CAPS);
 
 const isElectron = chrome.action === undefined || navigator.userAgent.includes("Electron");
-// Retired keys: the old debug toggles, the Google Drive / GitHub sync-source token cache, and the
-// file token cache that also held metadata estimates (now fileTokensV2).
-browser.storage.local.remove(['force_debug', 'debug_mode_until', 'syncTokens', 'fileTokens']).catch(() => { });
+// Retired keys: the old debug toggles, the Google Drive / GitHub sync-source token cache, and the user's
+// Anthropic API key with the file counts made through it (up to 6.6.1).
+browser.storage.local.remove(['force_debug', 'debug_mode_until', 'syncTokens', 'fileTokens', 'fileTokensV2', 'apiKey']).catch(() => { });
 
 // Once: empty the log written up to 6.6.1, which kept tab responses (bits of chat content among them)
 // and the org's name. The cutoff (see _logAppend) drops what tabs still have batched.
@@ -377,11 +377,6 @@ async function getStorageValue(key, defaultValue = null) {
 	return result[key] ?? defaultValue;
 }
 
-async function removeStorageValue(key) {
-	await browser.storage.local.remove(key);
-	return true;
-}
-
 // Background -> Content messaging. Never log the messages or responses: they can carry chat content.
 async function sendTabMessage(tabId, message, maxRetries = 10, delay = 100) {
 	let counter = maxRetries;
@@ -439,7 +434,6 @@ export {
 	getOrgStorageKey,
 	getStorageValue,
 	setStorageValue,
-	removeStorageValue,
 	sendTabMessage,
 	messageRegistry
 };

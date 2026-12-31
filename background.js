@@ -1,6 +1,6 @@
 import './lib/browser-polyfill.min.js';
 import './lib/o200k_base.js';
-import { CONFIG, isElectron, RawLog, StoredMap, getStorageValue, setStorageValue, removeStorageValue, sendTabMessage, messageRegistry } from './bg-components/utils.js';
+import { CONFIG, isElectron, RawLog, StoredMap, getStorageValue, setStorageValue, sendTabMessage, messageRegistry } from './bg-components/utils.js';
 import { tokenStorageManager, tokenCounter } from './bg-components/tokenManagement.js';
 import { getStrategy, initContainerStrategy, setBrave } from './bg-components/container-strategy.js';
 import { modelFamilyFromVersion, defaultModelForTier, defaultModelVersionForTier } from './shared/dataclasses.js';
@@ -363,27 +363,6 @@ async function updateTabWithConversationData(tabId, conversationData) {
 // Simple handlers with inline functions
 messageRegistry.register('getConfig', () => CONFIG);
 messageRegistry.register('initOrg', (message, sender, orgId) => tokenStorageManager.addOrgId(orgId).then(() => true));
-
-messageRegistry.register('getAPIKey', () => getStorageValue('apiKey'));
-messageRegistry.register('setAPIKey', async (message) => {
-	const newKey = message.newKey;
-	if (newKey === "") {
-		await removeStorageValue('apiKey');
-		return true;
-	}
-
-	// Test the new key
-	const isValid = await tokenCounter.testApiKey(newKey);
-
-	if (isValid) {
-		await setStorageValue('apiKey', newKey);
-		await Log("API key validated and saved");
-		return true;
-	} else {
-		await Log("warn", "API key validation failed");
-		return false;
-	}
-});
 
 messageRegistry.register('getResetNotifEnabled', () => getStorageValue('resetNotifEnabled', false));
 messageRegistry.register('setResetNotifEnabled', (message) => setStorageValue('resetNotifEnabled', message.value));
@@ -879,12 +858,10 @@ async function onBeforeRequestHandler(details) {
 		// This is the only place the prompt is visible - by the time the stream ends it is gone.
 		// Deliberately a COUNT and not the text: pendingRequests is a StoredMap, so anything put
 		// here is written to storage.local, and PRIVACY.md promises message content never is.
-		// Counted locally rather than via countText so no request body is shipped to the
-		// token-count API just to feed a display estimate.
 		let promptTokens = 0;
 		let hasAttachments = false;
 		try {
-			promptTokens = tokenCounter.countTextLocal(requestBodyJSON?.prompt || '');
+			promptTokens = tokenCounter.countText(requestBodyJSON?.prompt || '');
 			// Attachments and files are real tokens the estimate can't see, so they only mark the
 			// result as an estimate rather than being counted.
 			hasAttachments = !!(requestBodyJSON?.attachments?.length || requestBodyJSON?.files?.length);

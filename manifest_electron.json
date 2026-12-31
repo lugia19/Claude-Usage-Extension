@@ -71,8 +71,7 @@
 		"scripting"
 	],
 	"host_permissions": [
-		"*://claude.ai/*",
-		"https://api.anthropic.com/*"
+		"*://claude.ai/*"
 	],
 	"web_accessible_resources": [
 		{

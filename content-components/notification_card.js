@@ -105,8 +105,7 @@ function settingsToggle(section, label, checked, onChange = null) {
 // (the modal is rebuilt from storage on each open), and Save commits the lot and reloads: the
 // reload re-applies everything, instead of each control patching the live UI itself.
 async function showSettingsModal() {
-	const [apiKey, resetEnabled, resetThreshold, extraAgainstLimit, stored, sidebarPrefs, isElectron] = await Promise.all([
-		sendBackgroundMessage({ type: 'getAPIKey' }),
+	const [resetEnabled, resetThreshold, extraAgainstLimit, stored, sidebarPrefs, isElectron] = await Promise.all([
 		sendBackgroundMessage({ type: 'getResetNotifEnabled' }),
 		sendBackgroundMessage({ type: 'getResetNotifThreshold' }),
 		sendBackgroundMessage({ type: 'getExtraUsageAgainstLimit' }),
@@ -128,15 +127,6 @@ async function showSettingsModal() {
 	const rightColumn = document.createElement('div');
 	rightColumn.style.flex = '1 1 200px';
 	columns.append(leftColumn, rightColumn);
-
-	// API key
-	const apiSection = settingsSection(localize('card.section_api_key'));
-	// Not localized on purpose: it's the literal key prefix, the same in every language. It also
-	// doubles as the "no key set" tell - a password field with a value renders dots.
-	const apiKeyInput = createClaudeInput({ type: 'password', placeholder: 'sk-ant-...', value: apiKey || '' });
-	apiKeyInput.classList.add('text-sm');
-	apiSection.appendChild(apiKeyInput);
-	leftColumn.appendChild(apiSection);
 
 	// Reset notifications: the switch, then the usage % at which the notification gets armed
 	const resetSection = settingsSection(localize('card.reset_notif_toggle'));
@@ -235,24 +225,6 @@ async function showSettingsModal() {
 	modal.addButton(localize('shared.view_debug_logs'), 'secondary', () => { openDebugLogs(); return false; });
 	modal.addCancel();
 	modal.addConfirm(localize('card.save'), async () => {
-		// The key is the only setting that can fail, and validating it hits the network, so only
-		// touch it when it actually changed.
-		if (apiKeyInput.value !== (apiKey || '')) {
-			const ok = await sendBackgroundMessage({ type: 'setAPIKey', newKey: apiKeyInput.value });
-			if (!ok) {
-				const errorMsg = document.createElement('div');
-				errorMsg.className = 'text-sm';
-				errorMsg.style.color = RED_WARNING;
-				errorMsg.style.marginTop = '4px';
-				errorMsg.textContent = apiKeyInput.value.startsWith('sk-ant')
-					? localize('card.api_key_inactive')
-					: localize('card.api_key_invalid');
-				apiKeyInput.after(errorMsg);
-				setTimeout(() => errorMsg.remove(), 3000);
-				return false; // keep the modal open, and write nothing else
-			}
-		}
-
 		// Merged over the stored object, so prefs for bars not listed this session survive.
 		const newSidebarPrefs = { ...sidebarPrefs };
 		for (const [key, box] of sidebarBoxes) newSidebarPrefs[key] = box.checked;

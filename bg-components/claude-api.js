@@ -39,7 +39,7 @@ function sandboxedFiles(messages, trunk, fromIdx, workspaceUpgraded) {
 	// A token is at least one UTF-8 byte, so a file under the cap in bytes is under it in tokens and
 	// skips the tokenizer.
 	const overCap = text => new TextEncoder().encode(text).length * CONFIG.ESTIMATION_MULTIPLIER > WORKSPACE_ATTACHMENT_MAX_TOKENS &&
-		tokenCounter.countTextLocal(text) > WORKSPACE_ATTACHMENT_MAX_TOKENS;
+		tokenCounter.countText(text) > WORKSPACE_ATTACHMENT_MAX_TOKENS;
 	for (let i = fromIdx; i < trunk.length; i++) {
 		const message = trunk[i];
 		if (message.sender !== "human") continue;
@@ -403,10 +403,6 @@ class ClaudeAPI {
 		return parseJsonResponse(response, `GET ${endpoint}`);
 	}
 
-	async fetchUrl(url, options = {}) {
-		return this.fetchImpl(url, options);
-	}
-
 	// Factory method - returns a ConversationAPI instance
 	async getConversation(conversationId) {
 		return new ConversationAPI(conversationId, this);
@@ -520,11 +516,7 @@ class ClaudeAPI {
 		}
 	}
 
-	// Cached because this is a GET *plus* a countText on a ~2k-token block that changes maybe
-	// monthly, and countText is a network round trip to api.anthropic.com whenever an API key is
-	// configured. Uncached that is a fetch and a round trip on every authoritative pass, i.e. every
-	// message. (An earlier comment claimed it existed to absorb "the burst of calls per message" —
-	// there is no burst; the pass runs once.)
+	// Cached because it changes maybe monthly: uncached, that's a fetch on every message.
 	//
 	// Short TTL because preferences are user-editable, and the PUT /account_profile hook in
 	// background.js invalidates on an actual write, so the TTL is only a backstop for edits made
@@ -536,7 +528,7 @@ class ClaudeAPI {
 		const profileData = await this.getRequest('/account_profile');
 		let totalTokens = 0;
 		if (profileData.conversation_preferences) {
-			totalTokens = await tokenCounter.countText(profileData.conversation_preferences) + CONFIG.PREFERENCES_SECTION_TOKENS;
+			totalTokens = tokenCounter.countText(profileData.conversation_preferences) + CONFIG.PREFERENCES_SECTION_TOKENS;
 		}
 		await profileTokensCache.set(this.orgId, totalTokens, PROFILE_TOKENS_TTL);
 		return totalTokens;
@@ -593,65 +585,12 @@ class MessageAPI {
 		return this.data.sender;
 	}
 
-	// Now owns file download logic
-	async getUploadedFileAsBase64(url) {
-		try {
-			const response = await this.api.fetchUrl(`https://claude.ai${url}`);
-			if (!response.ok) {
-				await Log("error", 'Fetch failed:', response.status, response.statusText);
-				return null;
-			}
-
-			const blob = await response.blob();
-			return new Promise((resolve) => {
-				const reader = new FileReader();
-				reader.onloadend = async () => {
-					const base64Data = reader.result.split(',')[1];
-					resolve({
-						data: base64Data,
-						media_type: blob.type
-					});
-				};
-				reader.readAsDataURL(blob);
-			});
-		} catch (e) {
-			await Log("error", 'Download error:', e);
-			return null;
-		}
-	}
-
 	// `includeFile` picks the files that were in context (all, by default). Only images and documents
 	// can be: anything else ("blob") stays in the workspace.
-	async getFileTokens(includeFile = () => true) {
-		const inContext = (this.data.files || [])
-			.filter(file => (file.file_kind === "image" || file.file_kind === "document") && includeFile(file));
-		const filePromises = inContext.map(async (file) => {
-			const tokenCountingAPIKey = await tokenCounter.getApiKey();
-			if (tokenCountingAPIKey) {
-				try {
-					const fileUrl = file.file_kind === "image" ?
-						file.preview_asset.url :
-						file.document_asset.url;
-
-					const fileInfo = await this.getUploadedFileAsBase64(fileUrl);
-					if (fileInfo?.data) {
-						return await tokenCounter.getNonTextFileTokens(
-							fileInfo.data,
-							fileInfo.media_type,
-							file,
-							this.api.orgId
-						);
-					}
-				} catch (error) {
-					await Log("error", "Failed to fetch file content:", error);
-				}
-			}
-			// Fallback to estimation
-			return await tokenCounter.getNonTextFileTokens(null, null, file, this.api.orgId);
-		});
-
-		const tokenCounts = await Promise.all(filePromises);
-		return tokenCounts.reduce((total, count) => total + count, 0);
+	getFileTokens(includeFile = () => true) {
+		return (this.data.files || [])
+			.filter(file => (file.file_kind === "image" || file.file_kind === "document") && includeFile(file))
+			.reduce((total, file) => total + tokenCounter.countFile(file), 0);
 	}
 
 	// Get text content (Not tokens, so it can be done all in one call later). asOutput picks the
@@ -1080,8 +1019,7 @@ class ConversationAPI {
 		let uncachedCostTokens = costTokens; // Same — system prompts are always platform-cached
 		let uncachedFutureCostTokens = costTokens;
 		// Steps 7-8: Process messages and count tokens
-		const humanMessageData = [];
-		const assistantMessageData = [];
+		const messageData = [];
 		let hasWebSearchResult = false;
 
 		// The compaction summary opens the context, so it's cached exactly when the conversation is.
@@ -1091,7 +1029,7 @@ class ConversationAPI {
 		if (compactionIdx >= 0) {
 			const boundary = currentTrunk[compactionIdx];
 			const summaryTokens = boundary.compaction_summary?.length
-				? await tokenCounter.countText(boundary.compaction_summary.flatMap(block => getTextFromContent(block)).join("\n"))
+				? tokenCounter.countText(boundary.compaction_summary.flatMap(block => getTextFromContent(block)).join("\n"))
 				: CONFIG.COMPACTION_SUMMARY_TOKENS;
 			lengthTokens += summaryTokens;
 			costTokens += conversationIsCached ? summaryTokens * CONFIG.CACHING_MULTIPLIER : summaryTokens;
@@ -1108,7 +1046,7 @@ class ConversationAPI {
 		let outputSurcharge = 0;
 		if (outputIdx >= 0) {
 			const reply = new MessageAPI(currentTrunk[outputIdx], false, this.api);
-			const replyTokens = await tokenCounter.countText(await reply.getTextContent(true));
+			const replyTokens = tokenCounter.countText(await reply.getTextContent(true));
 			outputSurcharge = replyTokens * CONFIG.OUTPUT_TOKEN_MULTIPLIER;
 			const outputTokens = outputSurcharge + (outputIdx <= compactionIdx ? replyTokens : 0);
 			costTokens += outputTokens;
@@ -1130,7 +1068,7 @@ class ConversationAPI {
 				);
 			}
 
-			const fileTokens = await message.getFileTokens(file => !sandboxed.has(file));
+			const fileTokens = message.getFileTokens(file => !sandboxed.has(file));
 
 			const isCachedNext = cacheIsActiveNext;
 
@@ -1142,13 +1080,7 @@ class ConversationAPI {
 
 			// Text content
 			const textContent = await message.getTextContent(false, attachment => !sandboxed.has(attachment));
-
-			if (message.sender === "human") {
-				humanMessageData.push({ content: textContent, isCachedNow: message.isCached, isCachedNext });
-			} else {
-				assistantMessageData.push({ content: textContent, isCachedNow: message.isCached, isCachedNext });
-			}
-
+			messageData.push({ content: textContent, isCachedNow: message.isCached, isCachedNext });
 
 			// Update cache status — each boundary flips its own flag
 			if (message.uuid === now.cacheEndId) {
@@ -1159,32 +1091,14 @@ class ConversationAPI {
 			}
 		}
 
-		// Batch token counting: the whole trunk, then each figure's cached prefix so it can be
-		// subtracted back out.
-		//
-		// Counted as PREFIXES rather than as the three disjoint groups the two boundaries imply,
-		// even though disjoint groups would touch each message only once. A cache boundary always
-		// sits on a human message, so a prefix is always [human, assistant, ... human] — well-formed
-		// for the count-tokens API, which requires messages to start with the user role and
-		// alternate. The middle group (between the two boundaries) starts with an *assistant*, so
-		// sending it alone would be rejected, and `countMessages` would silently fall back to local
-		// estimation for that slice only — an API-key-only inaccuracy that would be invisible here.
-		// Overlapping prefixes cost more tokenizer passes; correctness for both paths is worth it.
-		const countSlice = async (predicate) => {
-			const humans = humanMessageData.filter(predicate).map(m => m.content);
-			const assistants = assistantMessageData.filter(predicate).map(m => m.content);
-			if (humans.length === 0 && assistants.length === 0) return 0;
-			return tokenCounter.countMessages(humans, assistants);
-		};
-		const allMessageTokens = await countSlice(() => true);
-		const cachedNowTokens = await countSlice(m => m.isCachedNow);
-		// Without a new message the two boundaries are literally the same object (getCachingInfo
-		// resolves once and shares it), so every message has isCachedNow === isCachedNext and
-		// counting again would tokenize the entire cached prefix a second time for an identical
-		// answer — on every navigation and every branch switch.
-		const cachedNextTokens = next === now
-			? cachedNowTokens
-			: await countSlice(m => m.isCachedNext);
+		// The whole trunk, and the part of it each figure reads from the cache
+		let allMessageTokens = 0, cachedNowTokens = 0, cachedNextTokens = 0;
+		for (const message of messageData) {
+			const tokens = tokenCounter.countText(message.content);
+			allMessageTokens += tokens;
+			if (message.isCachedNow) cachedNowTokens += tokens;
+			if (message.isCachedNext) cachedNextTokens += tokens;
+		}
 
 		lengthTokens += allMessageTokens;
 		costTokens += allMessageTokens;
