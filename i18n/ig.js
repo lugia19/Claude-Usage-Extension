@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ig'] ??= {}, {
 	"length.cached_prefix": "Echekwara maka:",
 	"length.tooltip_length": "Ogologo mkparịta ụka ahụ, na tokens.",
 	"length.tooltip_system_prompt": "Ihe dị ka {tokens} n'ime ha bụ ntụziaka sistemụ, nke echekwara na cache ma ọ naghị eri oke gị. Ndị fọdụrụ na-eto na ozi ọ bụla, otu a kwa ọnụahịa ozi ọ bụla ozugbo cache gwụrụ.",
-	"length.tooltip_length_click": "Pịa ka ị hụ ihe mejupụtara ya.",
+	"context.tooltip_gauge": "Pịa ka ị hụ ihe mejupụtara ya.",
 	"length.tooltip_length_note": "NDETU: Ọnụọgụ ahụ nwere ike ọ gaghị ezi n'ihi atụmatụ ndị agbanyere.",
 	"length.max": "Kacha",
 	"length.tooltip_max_chat": "Windo ọnọdụ nke model ahọpụtara na mkparịta ụka nkịtị: {tokens} tokens.\nOzugbo Claude bugara mkparịta ụka n'ime ebe ọrụ (iji mee koodu ma ọ bụ rụọ ọrụ na faịlụ), windo ahụ nwere ike ịdị iche.",

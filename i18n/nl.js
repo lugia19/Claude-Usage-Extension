@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['nl'] ??= {}, {
 	"length.cached_prefix": "Gecachet voor:",
 	"length.tooltip_length": "Lengte van het gesprek, in tokens.",
 	"length.tooltip_system_prompt": "Ongeveer {tokens} daarvan is de systeemprompt, die gecachet wordt en niet van je limieten afgaat. De rest groeit met elk bericht, en daarmee ook de kosten van elk bericht zodra de cache verloopt.",
-	"length.tooltip_length_click": "Klik om te zien waaruit dit bestaat.",
+	"context.tooltip_gauge": "Klik om te zien waaruit dit bestaat.",
 	"length.tooltip_length_note": "LET OP: de telling kan onnauwkeurig zijn door ingeschakelde functies.",
 	"length.max": "Max",
 	"length.tooltip_max_chat": "Het contextvenster van het geselecteerde model in een gewone chat: {tokens} tokens.\nZodra Claude een chat naar een werkruimte verplaatst (om code uit te voeren of met bestanden te werken), kan het venster anders zijn.",

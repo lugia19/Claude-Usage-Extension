@@ -252,49 +252,36 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	display: none;
 }
 
-/* What opens the context panel (length_ui.js): the length, and the "Compacted" label. 16px tall in all, the
-   title line's own height: the header clips anything taller. */
-.ut-length-button {
+/* The context gauge beside the model picker (length_ui.js); it opens the context panel. */
+.ut-gauge {
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
-	box-sizing: border-box;
-	height: 16px;
-	line-height: 14px;
-	vertical-align: top;
-	padding: 0 7px 0 4px;
-	border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
-	border-radius: 999px;
-	-webkit-app-region: no-drag;
-}
-
-.ut-label-button {
-	border-radius: 4px;
-	-webkit-app-region: no-drag;
-}
-
-.ut-length-button:hover,
-.ut-length-button:focus-visible,
-.ut-label-button:hover,
-.ut-label-button:focus-visible {
-	background-color: color-mix(in srgb, currentColor 16%, transparent);
-}
-
-.ut-gauge {
-	width: 11px;
-	height: 11px;
+	align-self: stretch;
 	flex: none;
-	transform: rotate(-90deg);
+	min-height: 24px;
+	padding: 0 6px;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: background-color 150ms;
 }
 
-.ut-gauge circle {
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 2.5;
+.ut-gauge:hover,
+.ut-gauge:focus-visible {
+	background-color: color-mix(in srgb, currentColor 10%, transparent);
 }
 
-.ut-gauge circle:first-child {
-	opacity: 0.25;
+.ut-gauge-track {
+	display: block;
+	width: 22px;
+	height: 8px;
+	border-radius: 999px;
+	overflow: hidden;
+	background-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.ut-gauge-fill {
+	display: block;
+	height: 100%;
 }
 
 /* A drawn arrow: the fonts' own (\203A) is too small to notice. */

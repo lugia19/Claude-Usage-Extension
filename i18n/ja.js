@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ja'] ??= {}, {
 	"length.cached_prefix": "キャッシュ有効:",
 	"length.tooltip_length": "会話の長さ（トークン単位）。",
 	"length.tooltip_system_prompt": "そのうち約{tokens}はシステムプロンプトで、キャッシュされるため上限を消費しません。残りはメッセージごとに増え、キャッシュが切れると各メッセージのコストも増えます。",
-	"length.tooltip_length_click": "クリックすると内訳が表示されます。",
+	"context.tooltip_gauge": "クリックすると内訳が表示されます。",
 	"length.tooltip_length_note": "注意: 有効な機能により、カウントが不正確になる場合があります。",
 	"length.max": "上限",
 	"length.tooltip_max_chat": "通常のチャットでの選択中モデルのコンテキストウィンドウ: {tokens} トークン。\nClaude がチャットをワークスペースに移すと（コードの実行やファイル操作のため）、ウィンドウが変わることがあります。",

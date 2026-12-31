@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['fil'] ??= {}, {
 	"length.cached_prefix": "Naka-cache nang:",
 	"length.tooltip_length": "Haba ng usapan, sa mga token.",
 	"length.tooltip_system_prompt": "Mga {tokens} dito ang system prompt, na naka-cache at hindi kumakain ng iyong limit. Lumalaki ang natitira sa bawat mensahe, pati na ang gastos ng bawat mensahe kapag nag-expire na ang cache.",
-	"length.tooltip_length_click": "I-click para makita kung ano ang bumubuo rito.",
+	"context.tooltip_gauge": "I-click para makita kung ano ang bumubuo rito.",
 	"length.tooltip_length_note": "PAALALA: Maaaring hindi eksakto ang bilang dahil sa mga naka-enable na feature.",
 	"length.max": "Max",
 	"length.tooltip_max_chat": "Context window ng napiling model sa karaniwang chat: {tokens} token.\nKapag inilipat ni Claude ang chat sa isang workspace (para magpatakbo ng code o gumamit ng mga file), maaaring iba ang window.",

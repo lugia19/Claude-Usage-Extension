@@ -850,6 +850,12 @@ function getTitleAreaAnchor() {
 	return getDesktopTitleAreaAnchor(titleLine, headerRow);
 }
 
+// The context gauge: last in the row of the model picker, after the permission mode.
+function getGaugeAnchor() {
+	const row = document.querySelector(SELECTORS.MODEL_SELECTOR)?.parentElement;
+	return row ? { parent: row, referenceNode: null } : null;
+}
+
 const pageLayouts = {
 	// Desktop client layouts (checked first — desktop has dframe-sidebar, not nav.flex)
 	desktopChat: {
@@ -857,6 +863,7 @@ const pageLayouts = {
 		anchors: {
 			sidebar: getSidebarDesktopAnchor,
 			chatArea: getChatAreaRegularAnchor,
+			gauge: getGaugeAnchor,
 			titleArea() {
 				const chatTitle = firstVisible(SELECTORS.CHAT_MENU);
 				if (!chatTitle) return getHashedHeaderTitleAreaAnchor();
@@ -907,6 +914,7 @@ const pageLayouts = {
 		anchors: {
 			sidebar: getSidebarRegularAnchor,
 			chatArea: getChatAreaRegularAnchor,
+			gauge: getGaugeAnchor,
 			titleArea: getTitleAreaAnchor,
 		},
 	},

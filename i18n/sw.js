@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['sw'] ??= {}, {
 	"length.cached_prefix": "Imehifadhiwa kwa:",
 	"length.tooltip_length": "Urefu wa mazungumzo, kwa tokeni.",
 	"length.tooltip_system_prompt": "Takriban {tokens} kati yake ni maelekezo ya mfumo, ambayo yamehifadhiwa na hayatumii vikomo vyako. Sehemu iliyobaki huongezeka kwa kila ujumbe, na hivyo ndivyo gharama ya kila ujumbe baada ya hifadhi kuisha muda.",
-	"length.tooltip_length_click": "Bofya ili uone kinachoiunda.",
+	"context.tooltip_gauge": "Bofya ili uone kinachoiunda.",
 	"length.tooltip_length_note": "KUMBUKA: Hesabu huenda isiwe sahihi kutokana na vipengele vilivyowashwa.",
 	"length.max": "Upeo",
 	"length.tooltip_max_chat": "Dirisha la muktadha la muundo uliochaguliwa katika gumzo la kawaida: tokeni {tokens}.\nClaude akihamisha gumzo kwenye eneo la kazi (ili kuendesha msimbo au kufanya kazi na faili), dirisha linaweza kuwa tofauti.",

@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ny'] ??= {}, {
 	"length.cached_prefix": "Zasungidwa kwa:",
 	"length.tooltip_length": "Kutalika kwa zokambirana, mu ma token.",
 	"length.tooltip_system_prompt": "Pafupifupi {tokens} mwa iwo ndi malangizo a dongosolo, omwe amasungidwa ndipo sagwiritsa ntchito malire anu. Ena onse amawonjezeka ndi uthenga uliwonse, momwemonso mtengo wa uthenga uliwonse nthawi yosunga ikatha.",
-	"length.tooltip_length_click": "Dinani kuti muone zomwe zili mkati mwake.",
+	"context.tooltip_gauge": "Dinani kuti muone zomwe zili mkati mwake.",
 	"length.tooltip_length_note": "ZINDIKIRANI: Chiwerengero chingakhale cholakwika chifukwa cha zinthu zoyatsidwa.",
 	"length.max": "Kwambiri",
 	"length.tooltip_max_chat": "Malo a nkhani a model yosankhidwa mu macheza wamba: ma token {tokens}.\nClaude ikasamutsira macheza ku workspace (kuti igwiritse ntchito code kapena mafayilo), malowa angasiyane.",

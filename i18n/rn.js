@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['rn'] ??= {}, {
 	"length.cached_prefix": "Bibitswe mu gihe ca:",
 	"length.tooltip_length": "Uburebure bw'ikiganiro, mu tokeni.",
 	"length.tooltip_system_prompt": "Nka {tokens} muri zo ni amabwirizwa ya sisitemu, abitswe kandi adakoresha imipaka yawe. Izisigaye ziriyongera kuri buri butumwa, kandi n'igiciro ca buri butumwa kiriyongera iyo ububiko bw'agateganyo burangiye.",
-	"length.tooltip_length_click": "Fyonda urabe ibiyigize.",
+	"context.tooltip_gauge": "Fyonda urabe ibiyigize.",
 	"length.tooltip_length_note": "ICITONDERWA: Igitigiri gishobora kutaba nyaco kubera ibikorwa vyatsinzwe.",
 	"length.max": "Ntarengwa",
 	"length.tooltip_max_chat": "Idirisha ry'ibivugwa rya modele yatowe mu kiganiro gisanzwe: tokeni {tokens}.\nClaude niyimurira ikiganiro mu kibanza c'akazi (kugira akoreshe kode canke akore ku madosiye), iryo dirisha rishobora guhinduka.",

@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['he'] ??= {}, {
 	"length.cached_prefix": "במטמון למשך:",
 	"length.tooltip_length": "אורך השיחה, בטוקנים.",
 	"length.tooltip_system_prompt": "בערך {tokens} מהם הם הנחיית המערכת, שנשמרת במטמון ואינה מנצלת את המגבלות שלך. השאר גדל עם כל הודעה, וכך גם העלות של כל הודעה לאחר שתוקף המטמון פג.",
-	"length.tooltip_length_click": "לחצו כדי לראות ממה זה מורכב.",
+	"context.tooltip_gauge": "לחצו כדי לראות ממה זה מורכב.",
 	"length.tooltip_length_note": "הערה: הספירה עשויה להיות לא מדויקת בגלל תכונות מופעלות.",
 	"length.max": "מקס׳",
 	"length.tooltip_max_chat": "חלון ההקשר של המודל שנבחר בצ׳אט רגיל: {tokens} טוקנים.\nכש-Claude מעביר צ׳אט לסביבת עבודה (כדי להריץ קוד או לעבוד עם קבצים), החלון עשוי להיות שונה.",

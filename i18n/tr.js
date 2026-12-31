@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['tr'] ??= {}, {
 	"length.cached_prefix": "Önbellek süresi:",
 	"length.tooltip_length": "Sohbetin token cinsinden uzunluğu.",
 	"length.tooltip_system_prompt": "Bunların yaklaşık {tokens} kadarı sistem istemidir; önbelleğe alınır ve limitlerinizden düşmez. Geri kalanı her mesajla büyür ve önbelleğin süresi dolduğunda her mesajın maliyeti de artar.",
-	"length.tooltip_length_click": "Nelerden oluştuğunu görmek için tıklayın.",
+	"context.tooltip_gauge": "Nelerden oluştuğunu görmek için tıklayın.",
 	"length.tooltip_length_note": "NOT: Etkin özellikler nedeniyle sayım hatalı olabilir.",
 	"length.max": "Maks.",
 	"length.tooltip_max_chat": "Seçili modelin normal sohbetteki bağlam penceresi: {tokens} token.\nClaude bir sohbeti çalışma alanına taşıdığında (kod çalıştırmak veya dosyalarla çalışmak için) bu pencere farklı olabilir.",

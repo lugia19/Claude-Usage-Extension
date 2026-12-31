@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['yo'] ??= {}, {
 	"length.cached_prefix": "Ìpamọ́ fún:",
 	"length.tooltip_length": "Gígùn ìjíròrò náà, ní tókìnì.",
 	"length.tooltip_system_prompt": "Bí i {tokens} nínú wọn jẹ́ ìtọ́ni ètò (system prompt), tí a pa mọ́ sínú cache tí kò sì ń lo àwọn ìdíwọ̀n rẹ. Èyí tó kù ń pọ̀ sí i pẹ̀lú ìfiránṣẹ́ kọ̀ọ̀kan, bẹ́ẹ̀ sì ni iye owó ìfiránṣẹ́ kọ̀ọ̀kan nígbà tí cache bá ti parí.",
-	"length.tooltip_length_click": "Tẹ̀ ẹ́ láti rí ohun tó wà nínú rẹ̀.",
+	"context.tooltip_gauge": "Tẹ̀ ẹ́ láti rí ohun tó wà nínú rẹ̀.",
 	"length.tooltip_length_note": "ÀKÍYÈSÍ: Iye náà lè má péye nítorí àwọn ẹ̀yà tí a ti mú ṣiṣẹ́.",
 	"length.max": "Òpin",
 	"length.tooltip_max_chat": "Fèrèsé àyíká àwòṣe tí a yàn nínú ìjíròrò lásán: {tokens} tókìnì.\nNígbà tí Claude bá gbé ìjíròrò lọ sí ibi iṣẹ́ (láti ṣiṣẹ́ kóòdù tàbí láti ṣiṣẹ́ pẹ̀lú fáìlì), fèrèsé náà lè yàtọ̀.",

@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ha'] ??= {}, {
 	"length.cached_prefix": "An adana na:",
 	"length.tooltip_length": "Tsawon tattaunawar, a tokens.",
 	"length.tooltip_system_prompt": "Kusan {tokens} daga cikinsu umarnin tsarin ne, wanda aka adana a cache kuma baya cin iyakokinka. Sauran suna ƙaruwa da kowane saƙo, haka ma farashin kowane saƙo idan cache ɗin ya ƙare.",
-	"length.tooltip_length_click": "Danna don ganin abin da ya ƙunsa.",
+	"context.tooltip_gauge": "Danna don ganin abin da ya ƙunsa.",
 	"length.tooltip_length_note": "LURA: Ƙidayar na iya zama ba daidai ba saboda fasalolin da aka kunna.",
 	"length.max": "Iyaka",
 	"length.tooltip_max_chat": "Tagar mahallin samfurin da aka zaɓa a hira ta yau da kullum: {tokens} tokens.\nDa zarar Claude ya mayar da hira zuwa wurin aiki (don gudanar da code ko aiki da fayiloli), tagar na iya bambanta.",

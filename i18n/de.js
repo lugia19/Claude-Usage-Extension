@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['de'] ??= {}, {
 	"length.cached_prefix": "Zwischengespeichert für:",
 	"length.tooltip_length": "Länge der Unterhaltung in Tokens.",
 	"length.tooltip_system_prompt": "Etwa {tokens} davon sind der Systemprompt, der zwischengespeichert ist und deine Limits nicht verbraucht. Der Rest wächst mit jeder Nachricht, und damit auch die Kosten jeder Nachricht, sobald der Cache abläuft.",
-	"length.tooltip_length_click": "Klicke, um die Zusammensetzung zu sehen.",
+	"context.tooltip_gauge": "Klicke, um die Zusammensetzung zu sehen.",
 	"length.tooltip_length_note": "HINWEIS: Die Zählung kann aufgrund aktivierter Funktionen ungenau sein.",
 	"length.max": "Max",
 	"length.tooltip_max_chat": "Kontextfenster des ausgewählten Modells in einem normalen Chat: {tokens} Token.\nSobald Claude einen Chat in einen Arbeitsbereich verlegt (um Code auszuführen oder mit Dateien zu arbeiten), kann das Fenster anders sein.",

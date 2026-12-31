@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['nb'] ??= {}, {
 	"length.cached_prefix": "Hurtigbufret i:",
 	"length.tooltip_length": "Samtalens lengde, i tokens.",
 	"length.tooltip_system_prompt": "Omtrent {tokens} av dem er systemprompten, som er hurtigbufret og ikke bruker av grensene dine. Resten vokser for hver melding, og det gjør også kostnaden for hver melding når hurtigbufferen utløper.",
-	"length.tooltip_length_click": "Klikk for å se hva den består av.",
+	"context.tooltip_gauge": "Klikk for å se hva den består av.",
 	"length.tooltip_length_note": "MERK: Antallet kan være unøyaktig på grunn av aktiverte funksjoner.",
 	"length.max": "Maks",
 	"length.tooltip_max_chat": "Kontekstvinduet til den valgte modellen i en vanlig chat: {tokens} tokens.\nNår Claude flytter en chat til et arbeidsområde (for å kjøre kode eller jobbe med filer), kan vinduet være annerledes.",

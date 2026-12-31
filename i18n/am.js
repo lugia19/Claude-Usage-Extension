@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['am'] ??= {}, {
 	"length.cached_prefix": "የተሸጎጠበት ጊዜ:",
 	"length.tooltip_length": "የውይይቱ ርዝመት፣ በቶከኖች።",
 	"length.tooltip_system_prompt": "ከእነዚህ ውስጥ በግምት {tokens} የሚሆኑት የሥርዓት መመሪያው ናቸው፤ እሱ የተሸጎጠ ስለሆነ ገደቦችዎን አይጠቀምም። የቀረው በእያንዳንዱ መልዕክት ይጨምራል፤ መሸጎጫው ጊዜው ካለፈ በኋላ የእያንዳንዱ መልዕክት ወጪም እንዲሁ ይጨምራል።",
-	"length.tooltip_length_click": "ከምን እንደተዋቀረ ለማየት ጠቅ ያድርጉ።",
+	"context.tooltip_gauge": "ከምን እንደተዋቀረ ለማየት ጠቅ ያድርጉ።",
 	"length.tooltip_length_note": "ማሳሰቢያ: በነቁ ባህሪያት ምክንያት ቆጠራው ትክክል ላይሆን ይችላል።",
 	"length.max": "ከፍተኛ",
 	"length.tooltip_max_chat": "በመደበኛ ውይይት ውስጥ የተመረጠው ሞዴል የአውድ መስኮት: {tokens} ቶከኖች።\nClaude ውይይቱን ወደ የሥራ ቦታ ካዛወረው በኋላ (ኮድ ለማሄድ ወይም ከፋይሎች ጋር ለመሥራት)፣ መስኮቱ ሊለያይ ይችላል።",

@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['fr'] ??= {}, {
 	"length.cached_prefix": "En cache pendant :",
 	"length.tooltip_length": "Longueur de la conversation, en jetons.",
 	"length.tooltip_system_prompt": "Environ {tokens} d'entre eux forment le prompt système, qui est mis en cache et n'entame pas vos limites. Le reste grandit à chaque message, tout comme le coût de chaque message une fois le cache expiré.",
-	"length.tooltip_length_click": "Cliquez pour voir de quoi elle se compose.",
+	"context.tooltip_gauge": "Cliquez pour voir de quoi elle se compose.",
 	"length.tooltip_length_note": "REMARQUE : le décompte peut être inexact en raison des fonctionnalités activées.",
 	"length.max": "Max",
 	"length.tooltip_max_chat": "Fenêtre de contexte du modèle sélectionné dans un chat normal : {tokens} jetons.\nQuand Claude déplace un chat dans un espace de travail (pour exécuter du code ou travailler sur des fichiers), la fenêtre peut être différente.",

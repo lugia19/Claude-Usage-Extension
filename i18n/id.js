@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['id'] ??= {}, {
 	"length.cached_prefix": "Di-cache selama:",
 	"length.tooltip_length": "Panjang percakapan, dalam token.",
 	"length.tooltip_system_prompt": "Sekitar {tokens} di antaranya adalah prompt sistem, yang di-cache dan tidak memakai batas Anda. Sisanya bertambah setiap pesan, begitu pula biaya tiap pesan setelah cache kedaluwarsa.",
-	"length.tooltip_length_click": "Klik untuk melihat rinciannya.",
+	"context.tooltip_gauge": "Klik untuk melihat rinciannya.",
 	"length.tooltip_length_note": "CATATAN: Hitungan mungkin tidak akurat karena fitur yang diaktifkan.",
 	"length.max": "Maks",
 	"length.tooltip_max_chat": "Jendela konteks model yang dipilih di chat biasa: {tokens} token.\nSetelah Claude memindahkan chat ke ruang kerja (untuk menjalankan kode atau bekerja dengan file), jendelanya bisa berbeda.",

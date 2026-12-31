@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['zh-Hans'] ??= {}, {
 	"length.cached_prefix": "缓存剩余：",
 	"length.tooltip_length": "对话长度，以 token 计。",
 	"length.tooltip_system_prompt": "其中约 {tokens} 为系统提示词，它会被缓存，不会消耗你的限额。其余部分随每条消息增长，缓存过期后每条消息的成本也会随之增加。",
-	"length.tooltip_length_click": "点击查看其构成。",
+	"context.tooltip_gauge": "点击查看其构成。",
 	"length.tooltip_length_note": "注意：由于启用了某些功能，计数可能不准确。",
 	"length.max": "上限",
 	"length.tooltip_max_chat": "所选模型在普通聊天中的上下文窗口：{tokens} token。\n当 Claude 将聊天移入工作区（以运行代码或处理文件）后，窗口大小可能不同。",

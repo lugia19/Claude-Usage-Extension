@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['wo'] ??= {}, {
 	"length.cached_prefix": "Denc nañu ko ba:",
 	"length.tooltip_length": "Gudde waxtaan wi, ci token.",
 	"length.tooltip_system_prompt": "Lu tollu ci {tokens} ci ñoom ñooy prompt bu sistem bi, bi ñu denc te du lekk sa dayo yi. Li ci des dafay yokku ci bataaxal bu nekk, te njëgu bataaxal bu nekk itam dafay yokku su cache bi jeexee.",
-	"length.tooltip_length_click": "Klikal ngir gis li ci nekk.",
+	"context.tooltip_gauge": "Klikal ngir gis li ci nekk.",
 	"length.tooltip_length_note": "ESTU: Waññ bi man na dëggul ndax jumtukaay yi nga taal.",
 	"length.max": "Max",
 	"length.tooltip_max_chat": "Palanteeru context bu model bi nga tànn ci waxtaan bu ñu miin: {tokens} token.\nSu Claude yóbbee ab waxtaan ci ab workspace (ngir dox code walla liggéey ak ay fichier), palanteer bi man na wuute.",

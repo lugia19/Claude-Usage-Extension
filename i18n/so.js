@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['so'] ??= {}, {
 	"length.cached_prefix": "Kaydsan muddo:",
 	"length.tooltip_length": "Dhererka wada-hadalka, oo token ah.",
 	"length.tooltip_system_prompt": "Qiyaastii {tokens} ka mid ah waa tilmaanta nidaamka, oo kaydsan oo aan isticmaalin xadkaaga. Inta kale way korodhaa fariin kasta, sidoo kale kharashka fariin kasta marka kaydku dhaco.",
-	"length.tooltip_length_click": "Guji si aad u aragto waxa uu ka kooban yahay.",
+	"context.tooltip_gauge": "Guji si aad u aragto waxa uu ka kooban yahay.",
 	"length.tooltip_length_note": "FIIRO: Tirintu waxay noqon kartaa mid aan sax ahayn sababo la xiriira astaamaha la shiday.",
 	"length.max": "Ugu badnaan",
 	"length.tooltip_max_chat": "Daaqadda macnaha moodelka la doortay ee wada-hadal caadi ah: {tokens} token.\nMarka Claude u raro wada-hadal goob shaqo (si uu kood u socodsiiyo ama faylal ula shaqeeyo), daaqaddu way kala duwanaan kartaa.",

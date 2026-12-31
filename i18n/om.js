@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['om'] ??= {}, {
 	"length.cached_prefix": "Kuufamee kan turu:",
 	"length.tooltip_length": "Dheerina haasawaa, tookeniidhaan.",
 	"length.tooltip_system_prompt": "Isaan keessaa gara {tokens} ajaja sirnaati; inni kuufamee jira, daangaa kees hin fixu. Kan hafe ergaa hundaan guddata, gatiin ergaa tokkoon tokkoos erga kuusaan yeroon isaa darbee booda akkasuma guddata.",
-	"length.tooltip_length_click": "Maal irraa akka ijaarame ilaaluuf cuqaasi.",
+	"context.tooltip_gauge": "Maal irraa akka ijaarame ilaaluuf cuqaasi.",
 	"length.tooltip_length_note": "HUBACHIISA: Sababa amaloota banamaniitiin lakkoobsi sirrii ta'uu dhiisuu danda'a.",
 	"length.max": "Ol'aanaa",
 	"length.tooltip_max_chat": "Foddaa qabiyyee (context window) moodela filatamee haasawa idilee keessatti: tookenii {tokens}.\nErga Claude haasawa tokko gara iddoo hojii (workspace) geessee booda (koodii hojjechuuf ykn faayiloota waliin hojjechuuf), foddaan sun adda ta'uu danda'a.",

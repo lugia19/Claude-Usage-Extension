@@ -30,6 +30,7 @@ class LengthUI {
 		// Element references
 		this.elements = {
 			titleArea: null,
+			gauge: null,
 			statLine: null,
 			tooltips: null,
 		};
@@ -84,6 +85,7 @@ class LengthUI {
 		}
 
 		this.elements.titleArea = this.createTitleAreaElements();
+		this.elements.gauge = this.createGauge();
 		this.elements.statLine = this.createStatLineElements();
 		this.elements.tooltips = this.createTooltips();
 
@@ -119,20 +121,6 @@ class LengthUI {
 		const length = document.createElement('span');
 		const max = document.createElement('span');
 		const compacted = document.createElement('span');
-		// The length and the "Compacted" label open the context panel, when there's one (see renderPanelButtons).
-		const openPanel = () => {
-			const { conversationData, currentModelVersion } = this.state;
-			// With the window this line shows as "Max".
-			if (hasContextPanel(conversationData)) showContextPanel(conversationData, conversationData.getContextWindow(currentModelVersion));
-		};
-		for (const element of [length, compacted]) {
-			element.addEventListener('click', openPanel);
-			element.addEventListener('keydown', (e) => {
-				if (e.key !== 'Enter' && e.key !== ' ') return;
-				e.preventDefault();
-				openPanel();
-			});
-		}
 		const cost = document.createElement('span');
 		const cached = document.createElement('span');
 
@@ -162,6 +150,24 @@ class LengthUI {
 		return { container, length, compacted, max, cost, cached, claim };
 	}
 
+	// The context gauge under the message box, like Claude Code's: it opens the context panel.
+	createGauge() {
+		const button = document.createElement('button');
+		button.type = 'button'; // it sits in the composer's form
+		button.className = 'ut-gauge ut-select-none';
+		const track = document.createElement('span');
+		track.className = 'ut-gauge-track';
+		const fill = document.createElement('span');
+		fill.className = 'ut-gauge-fill';
+		track.appendChild(fill);
+		button.appendChild(track);
+		button.addEventListener('click', () => {
+			const { conversationData, currentModelVersion } = this.state;
+			if (hasContextPanel(conversationData)) showContextPanel(conversationData, conversationData.getContextWindow(currentModelVersion));
+		});
+		return { button, fill };
+	}
+
 	createStatLineElements() {
 		const estimate = document.createElement('div');
 		estimate.className = 'text-text-400 text-xs';
@@ -172,7 +178,7 @@ class LengthUI {
 	}
 
 	createTooltips() {
-		const { titleArea, statLine } = this.elements;
+		const { titleArea, gauge, statLine } = this.elements;
 		for (const el of [titleArea.length, titleArea.compacted, titleArea.max, titleArea.cost, titleArea.cached, statLine.estimate]) el.style.cursor = 'help';
 		return {
 			length: createClaudeTooltip(titleArea.length, localize('length.tooltip_length')),
@@ -180,6 +186,7 @@ class LengthUI {
 			max: createClaudeTooltip(titleArea.max, ''), // its text depends on the chat: see renderCostAndLength
 			cost: createClaudeTooltip(titleArea.cost, localize('length.tooltip_cost')),
 			cached: createClaudeTooltip(titleArea.cached, localize('length.tooltip_cached')),
+			gauge: createClaudeTooltip(gauge.button, ''), // see renderGauge
 			estimate: createClaudeTooltip(statLine.estimate, ''), // its text depends on what's shown: see renderEstimate
 		};
 	}
@@ -214,8 +221,7 @@ class LengthUI {
 		// before it - two elements both mounted as "last child" would swap places every tick.
 		mountToAnchor(claim, { parent: anchor.parent, referenceNode: null, styles: { paddingLeft: anchor.styles.paddingLeft } });
 		// Synced here rather than in the renderers: renderCachedTime edits the countdown in place.
-		// (With its markup: the button and its gauge take up room too.)
-		if (claim.textContent !== container.textContent) claim.innerHTML = container.innerHTML;
+		if (claim.textContent !== container.textContent) claim.textContent = container.textContent;
 		const inHeader = !anchor.strip || this.titleFitsHeader(claim);
 		this.titleMountedDetached = !inHeader;
 		return mountToAnchor(container, inHeader ? { ...anchor, referenceNode: claim } : anchor.strip);
@@ -238,6 +244,18 @@ class LengthUI {
 		if (Date.now() - this.titleOverflowSince < TITLE_OVERFLOW_GRACE_MS) return true;
 		this.titleInStrip = true;
 		return false;
+	}
+
+	mountGauge() {
+		const { button } = this.elements.gauge;
+		const { conversationData, currentModelVersion } = this.state;
+		const shown = hasContextPanel(conversationData) && conversationData.getContextWindow(currentModelVersion);
+		const anchor = shown ? LayoutManager.getAnchor('gauge') : null;
+		if (!anchor) {
+			button.remove();
+			return false;
+		}
+		return mountToAnchor(button, anchor);
 	}
 
 	mountStatLine() {
@@ -290,7 +308,6 @@ class LengthUI {
 			max.innerHTML = '';
 			cost.innerHTML = '';
 			cached.innerHTML = '';
-			this.renderPanelButtons(false);
 			this.renderTitleContainer();
 			return;
 		}
@@ -298,15 +315,9 @@ class LengthUI {
 		// Length: red when near the context window the next message gets (isLong).
 		const lengthColor = conversationData.isLong(currentModelVersion) ? RED_WARNING : BLUE_HIGHLIGHT;
 		const lengthLabel = conversationData.lengthIsEstimate ? localize('length.label_estimate') : localize('length.label');
-		const contextWindow = conversationData.getContextWindow(currentModelVersion);
-		const isButton = hasContextPanel(conversationData);
-		const number = `<span style="color: ${lengthColor}">${fmtNum(conversationData.length)}</span>`;
-		// As a button, the gauge says what the number is. (An estimate keeps its label, which says so.)
-		const label = isButton && !conversationData.lengthIsEstimate ? '' : `<span class="ut-tight-1">${lengthLabel}: </span>`;
-		// On a phone the line has no room for the unit beside the rest.
-		const unit = isButton && isMobileLayout() ? '' : ` ${localize('common.unit_tokens')}`;
-		length.innerHTML = `${isButton && contextWindow ? this.gaugeHTML(conversationData.length, contextWindow) : ''}<span>${label}${number}${unit}</span>`;
-		this.renderPanelButtons(isButton);
+		// On a phone the line has no room for the unit beside the compaction arrow.
+		const unit = conversationData.compacted && isMobileLayout() ? '' : ` ${localize('common.unit_tokens')}`;
+		length.innerHTML = `<span class="ut-tight-1">${lengthLabel}: </span><span style="color: ${lengthColor}">${fmtNum(conversationData.length)}</span>${unit}`;
 		this.renderCompactedLabel();
 
 		// Update length tooltip based on estimate status
@@ -316,12 +327,13 @@ class LengthUI {
 			baseTooltip += '\n' + localize('length.tooltip_system_prompt', { tokens });
 		}
 		if (conversationData.lengthIsEstimate) baseTooltip += '\n\n' + localize('length.tooltip_length_note');
-		if (hasContextPanel(conversationData)) baseTooltip += '\n\n' + localize('length.tooltip_length_click');
 		this.elements.tooltips.length.updateText(baseTooltip);
 
 		// Max: that context window, for the picker's model (desktop only, see renderTitleContainer). It
 		// depends on whether the chat runs in a workspace, and only there is the compaction point known.
+		const contextWindow = conversationData.getContextWindow(currentModelVersion);
 		if (contextWindow) {
+			this.renderGauge(conversationData.length, contextWindow);
 			const tokens = fmtCompactNum(contextWindow.window);
 			max.innerHTML = `${localize('length.max')}: <span style="color: ${BLUE_HIGHLIGHT}">${tokens}</span>`;
 			let maxTooltip = localize(conversationData.workspaceUpgraded ? 'length.tooltip_max_workspace' : 'length.tooltip_max_chat', { tokens });
@@ -388,33 +400,16 @@ class LengthUI {
 		compacted.style.color = RED_WARNING;
 	}
 
-	// How full the context is, as a small ring. Its color is about the compaction (or the window's end, where
-	// that point isn't known).
-	gaugeHTML(tokens, { window, compactAt }) {
+	// How full the context is. The color is about the compaction (or the window's end, where that point
+	// isn't known).
+	renderGauge(tokens, { window, compactAt }) {
+		const { button, fill } = this.elements.gauge;
 		const used = tokens / (compactAt ?? window);
-		const color = used >= 0.95 ? RED_WARNING : used >= 0.8 ? AMBER_WARNING : BLUE_HIGHLIGHT;
-		const share = Math.min(tokens / window, 1) * 100;
-		return `<svg class="ut-gauge" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.75"></circle>` +
-			`<circle cx="6" cy="6" r="4.75" pathLength="100" stroke-dasharray="${share.toFixed(1)} 100" style="stroke: ${color}"></circle></svg>`;
-	}
-
-	// Makes the length and the "Compacted" label buttons when there's a context panel to open.
-	renderPanelButtons(isButton) {
-		const { length, compacted } = this.elements.titleArea;
-		length.classList.toggle('ut-length-button', isButton);
-		compacted.classList.toggle('ut-label-button', isButton);
-		for (const element of [length, compacted]) {
-			element.style.cursor = isButton ? 'pointer' : 'help';
-			if (isButton) {
-				element.setAttribute('role', 'button');
-				element.tabIndex = 0;
-			} else {
-				for (const name of ['role', 'tabindex']) element.removeAttribute(name);
-			}
-		}
-		const { conversationData } = this.state;
-		length.ariaLabel = isButton ? `${localize('length.label')}: ${fmtNum(conversationData.length)} ${localize('common.unit_tokens')}` : null;
-		compacted.ariaLabel = isButton ? localize('length.compacted') : null;
+		fill.style.backgroundColor = used >= 0.95 ? RED_WARNING : used >= 0.8 ? AMBER_WARNING : BLUE_HIGHLIGHT;
+		fill.style.width = `${Math.min(tokens / window, 1) * 100}%`;
+		const figure = `${fmtNum(tokens)} ${localize('context.of_window', { window: fmtCompactNum(window), share: contextPercent(tokens / window) })}`;
+		button.ariaLabel = `${localize('context.title')}: ${figure}`;
+		this.elements.tooltips.gauge.updateText(`${localize('context.title')}: ${figure}\n\n${localize('context.tooltip_gauge')}`);
 	}
 
 	renderTitleContainer() {
@@ -666,6 +661,7 @@ class LengthUI {
 					});
 				}
 				this.mountTitleArea();
+				this.mountGauge();
 				this.mountStatLine();
 				if (mobileLayout) {
 					fitPhoneLine(this.elements.titleArea.container);

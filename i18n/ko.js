@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ko'] ??= {}, {
 	"length.cached_prefix": "캐시 유지:",
 	"length.tooltip_length": "대화의 길이(토큰 단위)입니다.",
 	"length.tooltip_system_prompt": "그중 약 {tokens}은(는) 시스템 프롬프트로, 캐시되어 한도를 소모하지 않습니다. 나머지는 메시지마다 늘어나며, 캐시가 만료되면 메시지당 비용도 함께 늘어납니다.",
-	"length.tooltip_length_click": "클릭하면 구성 내역을 볼 수 있습니다.",
+	"context.tooltip_gauge": "클릭하면 구성 내역을 볼 수 있습니다.",
 	"length.tooltip_length_note": "참고: 활성화된 기능으로 인해 집계가 부정확할 수 있습니다.",
 	"length.max": "최대",
 	"length.tooltip_max_chat": "일반 채팅에서 선택한 모델의 컨텍스트 창: {tokens} 토큰.\nClaude가 채팅을 작업 공간으로 옮기면(코드를 실행하거나 파일을 다루기 위해) 창 크기가 달라질 수 있습니다.",

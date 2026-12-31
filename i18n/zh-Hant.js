@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['zh-Hant'] ??= {}, {
 	"length.cached_prefix": "快取剩餘：",
 	"length.tooltip_length": "對話長度，以 tokens 計。",
 	"length.tooltip_system_prompt": "其中約 {tokens} 是系統提示詞，已被快取且不會消耗你的限制。其餘部分會隨每則訊息增加，快取過期後每則訊息的成本也會隨之增加。",
-	"length.tooltip_length_click": "點擊即可查看組成內容。",
+	"context.tooltip_gauge": "點擊即可查看組成內容。",
 	"length.tooltip_length_note": "注意：由於已啟用的功能，計數可能不準確。",
 	"length.max": "上限",
 	"length.tooltip_max_chat": "所選模型在一般對話中的上下文視窗：{tokens} tokens。\n當 Claude 將對話移至工作區（以執行程式碼或處理檔案）後，視窗大小可能不同。",

@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['fi'] ??= {}, {
 	"length.cached_prefix": "Välimuistissa:",
 	"length.tooltip_length": "Keskustelun pituus tokeneina.",
 	"length.tooltip_system_prompt": "Noin {tokens} niistä on järjestelmäkehotetta, joka on välimuistissa eikä kuluta rajojasi. Loput kasvavat jokaisen viestin myötä, ja samoin kasvaa jokaisen viestin hinta, kun välimuisti vanhenee.",
-	"length.tooltip_length_click": "Napsauta nähdäksesi, mistä se koostuu.",
+	"context.tooltip_gauge": "Napsauta nähdäksesi, mistä se koostuu.",
 	"length.tooltip_length_note": "HUOM: Määrä voi olla epätarkka käytössä olevien ominaisuuksien vuoksi.",
 	"length.max": "Maks.",
 	"length.tooltip_max_chat": "Valitun mallin kontekstiikkuna tavallisessa keskustelussa: {tokens} tokenia.\nKun Claude siirtää keskustelun työtilaan (koodin suorittamista tai tiedostojen käsittelyä varten), ikkuna voi olla erilainen.",

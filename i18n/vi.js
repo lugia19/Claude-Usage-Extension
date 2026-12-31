@@ -52,7 +52,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['vi'] ??= {}, {
 	"length.cached_prefix": "Bộ nhớ đệm còn:",
 	"length.tooltip_length": "Độ dài cuộc trò chuyện, tính bằng token.",
 	"length.tooltip_system_prompt": "Khoảng {tokens} trong số đó là lời nhắc hệ thống, được lưu vào bộ nhớ đệm và không tính vào giới hạn của bạn. Phần còn lại tăng dần theo mỗi tin nhắn, và chi phí của mỗi tin nhắn cũng tăng theo khi bộ nhớ đệm hết hạn.",
-	"length.tooltip_length_click": "Nhấp để xem chi tiết thành phần.",
+	"context.tooltip_gauge": "Nhấp để xem chi tiết thành phần.",
 	"length.tooltip_length_note": "LƯU Ý: Số đếm có thể không chính xác do các tính năng đang bật.",
 	"length.max": "Tối đa",
 	"length.tooltip_max_chat": "Cửa sổ ngữ cảnh của mô hình đã chọn trong một cuộc trò chuyện thông thường: {tokens} token.\nKhi Claude chuyển cuộc trò chuyện vào không gian làm việc (để chạy mã hoặc làm việc với tệp), cửa sổ này có thể khác.",
