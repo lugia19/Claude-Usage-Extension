@@ -936,8 +936,8 @@ class ConversationAPI {
 	// Made by the tab (pageFetchImpl): that API refuses the extension's origin (the background's POST
 	// gets 401 "Credential is invalid", though its GETs work). The request and its answer stay in the
 	// session's event log for good, so `reuse` (every read but a settled turn's) first looks for an
-	// answer already there that still holds. That is also the only way to read a session that has gone
-	// to sleep (seen a minute after a turn): it may never answer.
+	// answer already there that still holds, and otherwise wakes the session: one that went to sleep
+	// (seen a minute after a turn) doesn't answer.
 	async getContextUsage(sessionId, { reuse = false } = {}) {
 		const pageFetch = this.api.pageFetchImpl;
 		if (!pageFetch) return null;
@@ -957,6 +957,8 @@ class ConversationAPI {
 				const page = await beforeDeadline(pageFetch(`${url}?limit=100&sort_order=desc`, { method: 'GET', headers }));
 				const answer = page?.ok ? currentContextAnswer((await page.json()).data) : null;
 				if (answer) return answer;
+				// Not awaited: the session answers once awake, whichever of the two requests lands first.
+				this.wakeSession();
 			}
 			const sent = await beforeDeadline(pageFetch(url, {
 				method: 'POST',
@@ -983,6 +985,22 @@ class ConversationAPI {
 		}
 		await Log("warn", "No get_context_usage answer from", sessionId);
 		return null;
+	}
+
+	// Wakes a workspace-upgraded chat's session the way claude.ai does on the composer's first
+	// keystroke: a warm_turn action. No reply, no message, nothing changed in the chat; the session is up
+	// ~0.5s later (tested 2026-12-31). From the tab, like getContextUsage: the RPC API checks the origin.
+	async wakeSession() {
+		try {
+			const response = await this.api.pageFetchImpl('https://claude.ai/claudeai-rpc/anthropic.bard.api.v1alpha.ConversationService/PerformAction', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', 'connect-protocol-version': '1', 'x-organization-uuid': this.api.orgId },
+				body: JSON.stringify({ header: { conversationId: this.conversationId }, warmTurn: { intendedSend: {} } }),
+			});
+			await Log(response.ok ? "debug" : "warn", "Woke the session of", this.conversationId, "- status", response.status);
+		} catch (e) {
+			await Log("warn", "Waking the session of", this.conversationId, "failed:", e);
+		}
 	}
 
 	// Single pass. Everything the conversation costs - now and next message - comes out of one tree
