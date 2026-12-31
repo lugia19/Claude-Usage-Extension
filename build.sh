@@ -23,11 +23,14 @@ cd "$(dirname "$0")"
 # NOTE: Keep this list in sync with the equivalent list in build.bat.
 # When you add or remove an entry here, update build.bat as well.
 # Not part of the extension: the debug mirrors, dev scripts, the common submodule's
-# tooling and docs, and the Photoshop sources of the icons and store images.
+# tooling and docs, the Photoshop sources, the store images, and the notes at the root
+# (some are private: CLAUDE.md, TODO.md).
 IGNORE=(
     "debug/**" "scripts/**" ".github/**" "common/scripts/**" "common/README.md"
     "**/*.psd" "eslint.config.js" "package.json" "package-lock.json"
     "common/eslint.*" "common/package.json" "common/package-lock.json"
+    "*.md" "*.bat" "*.sh" "*.ps1" "header-*.png"
+    "promo_image_*.png" "screenshot_*.png" "ui_screenshot.png" "rate-badge.png"
 )
 
 # Stop unless common/ is exactly the pinned commit, and that matches common's main.

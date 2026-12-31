@@ -3,8 +3,8 @@
 REM NOTE: Keep this list in sync with the equivalent list in build.sh.
 REM When you add or remove an entry here, update build.sh as well.
 REM Not part of the extension: the debug mirrors, dev scripts, the common submodule's tooling and docs,
-REM and the Photoshop sources of the icons and store images.
-set IGNORE="debug/**" "scripts/**" ".github/**" "common/scripts/**" "common/README.md" "**/*.psd" "eslint.config.js" "package.json" "package-lock.json" "common/eslint.*" "common/package.json" "common/package-lock.json"
+REM the Photoshop sources, the store images, and the notes at the root (some are private: CLAUDE.md, TODO.md).
+set IGNORE="debug/**" "scripts/**" ".github/**" "common/scripts/**" "common/README.md" "**/*.psd" "eslint.config.js" "package.json" "package-lock.json" "common/eslint.*" "common/package.json" "common/package-lock.json" "*.md" "*.bat" "*.sh" "*.ps1" "header-*.png" "promo_image_*.png" "screenshot_*.png" "ui_screenshot.png" "rate-badge.png"
 
 REM Stop unless common/ is exactly the pinned commit, and that matches common's main. The check
 REM lives in the submodule, so check it out first if it never was (only then: never undo a checkout).
