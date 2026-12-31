@@ -11,7 +11,7 @@ import './common/i18n/all.js';
 import './i18n/all.js';
 import './common/i18n/i18n-core.js';
 import { scheduleAlarm, getAlarm, createNotification } from './bg-components/electron-compat.js';
-import { invalidateAccountSettings, invalidateProfileTokens, storeSseUsage, effectiveLeaf } from './bg-components/claude-api.js';
+import { invalidateAccountSettings, invalidateProfileTokens, storeSseUsage, effectiveLeaf, noteWorkspaceSession } from './bg-components/claude-api.js';
 
 //#region Variable declarations
 let processingLock = null;  // Unix timestamp or null
@@ -459,7 +459,7 @@ async function requestData(message, sender, orgId) {
 				// Before caching, so the correction sticks for the cache's lifetime too.
 				await applyPendingModel(conversationData, orgId, conversationId);
 
-				await conversationCache.set(conversationId, conversationData.toJSON(), CONVERSATION_CACHE_TTL);
+				await cacheConversation(conversationId, conversationData);
 				await updateTabWithConversationData(sender.tab.id, conversationData);
 			}
 		}
@@ -657,6 +657,7 @@ const fromTab = (handler) => (message, sender) => {
 messageRegistry.register('interceptedRequest', fromTab(onBeforeRequestHandler));
 messageRegistry.register('interceptedResponse', fromTab(onCompletedHandler));
 messageRegistry.register('turnSettled', fromTab(onTurnSettled));
+messageRegistry.register('workspaceSession', fromTab(({ conversationId, sessionId }) => noteWorkspaceSession(conversationId, sessionId)));
 
 async function getTotalTokensTracked() {
 	return await tokenStorageManager.getTotalTokens();
@@ -681,7 +682,8 @@ async function handleMessageFromContent(message, sender) {
 // build it from `details` (the tab the request came from) via the active container strategy.
 //
 // `sessionId`: on a workspace-upgraded chat, the settle also names the chat's Claude Code session,
-// and getInfo reads the real context size from it (once per settled turn: see getContextUsage).
+// and getInfo reads the real context size from it. The other getInfo callers (a load, a branch
+// switch) don't have it at hand; getInfo looks it up itself.
 async function runAuthoritativePass({ orgId, conversationId, api, tabId, expectedTurn, sessionId }) {
 	await Log("Running authoritative pass for", conversationId, expectedTurn !== undefined ? `(stream settle, turn ${expectedTurn})` : '');
 
@@ -768,7 +770,7 @@ async function runAuthoritativePass({ orgId, conversationId, api, tabId, expecte
 
 	await updateTabWithConversationData(tabId, conversationData);
 
-	await conversationCache.set(conversationId, conversationData.toJSON(), CONVERSATION_CACHE_TTL);
+	await cacheConversation(conversationId, conversationData);
 
 	return true;
 }
@@ -1031,7 +1033,7 @@ async function onCompletedHandler(details) {
 				const conversationData = await conversation.getInfo(false);
 
 				if (conversationData) {
-					await conversationCache.set(conversationId, conversationData.toJSON(), CONVERSATION_CACHE_TTL);
+					await cacheConversation(conversationId, conversationData);
 					await updateTabWithConversationData(details.tabId, conversationData);
 				}
 			});
@@ -1111,6 +1113,13 @@ const CONVERSATION_CACHE_TTL = 60 * 60 * 1000; // 60 minutes
 // authoritative pass normally overwrites them within a second or two; this only bounds how long a
 // stream-derived estimate can be served as fact if that pass never arrives.
 const PROVISIONAL_CACHE_TTL = 2 * 60 * 1000; // 2 minutes
+
+// An upgraded chat's estimate (its session couldn't be read) is kept only briefly, so the next load
+// tries the session again.
+function cacheConversation(conversationId, conversationData) {
+	const estimated = conversationData.workspaceUpgraded && !conversationData.sessionContext;
+	return conversationCache.set(conversationId, conversationData.toJSON(), estimated ? PROVISIONAL_CACHE_TTL : CONVERSATION_CACHE_TTL);
+}
 const branchSwitchTimers = new Map(); // conversationId → timeoutId (debounce)
 
 // Conversations with a pass queued or running. Overlapping tree GETs are always about the same
