@@ -235,6 +235,12 @@ const isElectron = chrome.action === undefined || navigator.userAgent.includes("
 // file token cache that also held metadata estimates (now fileTokensV2).
 browser.storage.local.remove(['force_debug', 'debug_mode_until', 'syncTokens', 'fileTokens']).catch(() => { });
 
+// Once: empty the log written up to 6.6.1, which kept tab responses (bits of chat content among them)
+// and the org's name. The cutoff (see _logAppend) drops what tabs still have batched.
+browser.storage.local.get('oldLogsCleared').then(({ oldLogsCleared }) => oldLogsCleared || browser.storage.local.set({
+	debug_logs: [], debug_logs_cleared_at: new Date().toISOString(), oldLogsCleared: true
+})).catch(() => { });
+
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 // sender is the module name ("background", "claude-api", ...). Kept as a function for the existing
@@ -375,18 +381,14 @@ async function removeStorageValue(key) {
 	return true;
 }
 
-// Background -> Content messaging
+// Background -> Content messaging. Never log the messages or responses: they can carry chat content.
 async function sendTabMessage(tabId, message, maxRetries = 10, delay = 100) {
 	let counter = maxRetries;
-	await Log("Sending message to tab:", tabId, message);
 	while (counter > 0) {
 		try {
-			const response = await browser.tabs.sendMessage(tabId, message);
-			await Log("Got response from tab:", response);
-			return response;
+			return await browser.tabs.sendMessage(tabId, message);
 		} catch (error) {
 			if (error.message?.includes('Receiving end does not exist')) {
-				await Log("warn", `Tab ${tabId} not ready, retrying...`, error);
 				await new Promise(resolve => setTimeout(resolve, delay));
 			} else {
 				// For any other error, throw immediately
@@ -413,7 +415,6 @@ class MessageHandlerRegistry {
 	}
 
 	async handle(message, sender) {
-		await Log("Background received message:", message.type);
 		const handler = this.handlers.get(message.type);
 		if (!handler) {
 			await Log("warn", `No handler for message type: ${message.type}`);

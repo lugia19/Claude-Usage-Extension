@@ -132,7 +132,6 @@ function initSseBridge() {
 
 		const session = parseSseSessionLimit(event.data.messageLimit);
 		if (session) {
-			Log('SSE session usage:', session.percentage + '%');
 			for (const listener of ssePartialUsageListeners) {
 				try {
 					listener({ session });

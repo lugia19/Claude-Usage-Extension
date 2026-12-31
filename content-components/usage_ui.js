@@ -323,7 +323,6 @@ class UsageUI {
 	}
 
 	async init() {
-		await Log('UsageUI: Initializing...');
 
 		while (!CONFIG) {
 			await sleep(100);
@@ -341,7 +340,6 @@ class UsageUI {
 		this.applySidebarDisplay();
 
 		this.uiReady = true;
-		await Log('UsageUI: Ready');
 
 		// Process pending update (only most recent matters)
 		if (this.pendingUpdate) {
@@ -826,7 +824,6 @@ class UsageUI {
 
 	handleUsageUpdate(usageDataJSON) {
 		if (!this.uiReady) {
-			Log('UsageUI: Not ready, queueing update');
 			this.pendingUpdate = usageDataJSON;
 			return;
 		}

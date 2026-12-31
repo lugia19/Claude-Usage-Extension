@@ -66,7 +66,6 @@ class LengthUI {
 	}
 
 	async init() {
-		await Log('LengthUI: Initializing...');
 
 		while (!CONFIG) {
 			await sleep(100);
@@ -89,7 +88,6 @@ class LengthUI {
 		this.elements.tooltips = this.createTooltips();
 
 		this.uiReady = true;
-		await Log('LengthUI: Ready');
 
 		// Process pending updates (only most recent matters)
 		if (this.pendingUpdates.usage) {
@@ -251,12 +249,6 @@ class LengthUI {
 		this.state.currentModel = await getCurrentModel(200);
 		this.state.currentModelVersion = await getCurrentModelVersion(200);
 		this.state.currentEffortLabel = await getCurrentEffortLabel(200);
-		await Log('LengthUI: renderAll - detected:', this.state.currentModelVersion,
-			'| stored on conversation:', this.state.conversationData?.modelVersion,
-			'| effort now:', this.state.currentEffortLabel,
-			'| effort when cached:', this.state.conversationData?.effortLabel,
-			'| isCurrentlyCached:', this.state.conversationData?.isCurrentlyCached(
-				this.state.currentModelVersion, this.state.currentEffortLabel));
 		this.renderCostAndLength();
 		this.renderEstimate();
 	}
@@ -505,7 +497,6 @@ class LengthUI {
 
 	handleUsageUpdate(usageDataJSON) {
 		if (!this.uiReady) {
-			Log('LengthUI: Not ready, queueing usage update');
 			this.pendingUpdates.usage = usageDataJSON;
 			return;
 		}
@@ -531,7 +522,6 @@ class LengthUI {
 
 	handleConversationUpdate(conversationDataJSON) {
 		if (!this.uiReady) {
-			Log('LengthUI: Not ready, queueing conversation update');
 			this.pendingUpdates.conversation = conversationDataJSON;
 			return;
 		}
@@ -540,7 +530,6 @@ class LengthUI {
 		const currentConvoId = getCurrentConversationId();
 		if (conversationDataJSON.conversationId && currentConvoId &&
 			conversationDataJSON.conversationId !== currentConvoId) {
-			Log('LengthUI: Ignoring stale conversation update for', conversationDataJSON.conversationId);
 			return;
 		}
 
@@ -631,7 +620,6 @@ class LengthUI {
 
 		if (this.state.conversationData?.conversationId != newConversation && !isHomePage
 			&& this.state.requestedConversationId !== newConversation) {
-			await Log('LengthUI: Conversation changed, requesting data');
 			// Guard against re-sending every animation frame while the reply is in flight (a slow
 			// transport — e.g. the Brave content-script proxy — would otherwise cause a request storm).
 			this.state.requestedConversationId = newConversation;
@@ -680,7 +668,6 @@ class LengthUI {
 		if (newModel !== this.state.currentModel ||
 			newModelVersion !== this.state.currentModelVersion ||
 			newEffortLabel !== this.state.currentEffortLabel) {
-			await Log('LengthUI: Model/effort changed, recalculating displays');
 			this.state.currentModel = newModel;
 			this.state.currentModelVersion = newModelVersion;
 			this.state.currentEffortLabel = newEffortLabel;

@@ -5,8 +5,6 @@ async function initElectronReceiver() {
 	const isElectron = await browser.runtime.sendMessage({ type: 'isElectron' });
 	if (!isElectron) return;
 
-	console.log('Electron receiver initializing...');
-
 	// Alarm events from Node
 	window.addEventListener('electronAlarmFired', (event) => {
 		chrome.runtime.sendMessage({
@@ -36,8 +34,6 @@ async function initElectronReceiver() {
 			details: event.detail
 		});
 	});
-
-	console.log('Electron receiver initialized');
 }
 
 // Initialize
