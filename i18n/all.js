@@ -79,6 +79,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['en'] ??= {}, {
 	"context.system_prompt": "System prompt",
 	"context.built_in_tools": "Built-in tools",
 	"context.over_time": "Over time",
+	"context.estimated": "Estimated",
 	"context.last_compaction": "Last compaction",
 	"context.when_automatic": "{time}, automatic",
 	"context.when_manual": "{time}, with /compact",

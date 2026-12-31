@@ -8,7 +8,8 @@
 
 const CONTEXT_LOG_PAGE = 100;	// events per page when looking for the oldest kept message
 const CONTEXT_LOG_MAX_PAGES = 10;	// how far back from the compaction to look for it
-const CONTEXT_HISTORY_SAMPLES = 48;	// points of the history chart, read one by one
+const CONTEXT_HISTORY_SAMPLES = 48;	// places along the log the history chart is read at
+const CONTEXT_HISTORY_REPLIES = 4;	// replies read at each: asked for just one, the log gives up after ~5 events of other types
 const CONTEXT_TOP_CONNECTORS = 5;	// connectors listed by name, the rest summed up
 // The event types in a session's log. It can only be asked to leave types out, not for a single one.
 const CONTEXT_LOG_TYPES = ['user', 'assistant', 'system', 'stream_event', 'control_request', 'control_response', 'result', 'rate_limit_event', 'autocompact_state'];
@@ -56,9 +57,10 @@ class SessionLog {
 		};
 	}
 
-	// Newest first, starting right before sequence number `before`, of one type of event or all.
-	async read(limit, before = null, type = null) {
-		const query = new URLSearchParams({ limit, sort_order: 'desc' });
+	// Newest first, starting right before sequence number `before`, of one type of event or all. Or, with
+	// `oldestFirst`, from the log's start.
+	async read(limit, before = null, type = null, oldestFirst = false) {
+		const query = new URLSearchParams({ limit, sort_order: oldestFirst ? 'asc' : 'desc' });
 		if (before) query.set('cursor', before);
 		if (type) for (const other of CONTEXT_LOG_TYPES) if (other !== type) query.append('exclude_types', other);
 		return (await fetchPageJson(`${this.url}?${query}`, this.headers)).data ?? [];
@@ -145,15 +147,18 @@ class SessionLog {
 		};
 	}
 
-	// The context's size over time, as [{ time, tokens }]: replies picked evenly along the log. A sample
-	// that lands where the log has no reply nearby comes back empty and is left out.
+	// The context's size over time, as [{ time, tokens }]: the log's first replies, then some at places
+	// spread evenly along it.
 	async history() {
 		const newest = await this.newest();
 		const count = Math.min(CONTEXT_HISTORY_SAMPLES, newest);
-		const samples = await Promise.all(Array.from({ length: count }, (_, i) =>
-			this.read(1, Math.round(newest * (i + 1) / count) + 1, 'assistant').catch(() => [])));
-		const points = new Map(); // by sequence number: neighboring samples can find the same reply
-		for (const [event] of samples) {
+		const samples = await Promise.all([
+			this.read(CONTEXT_HISTORY_REPLIES, null, 'assistant', true),
+			...Array.from({ length: count }, (_, i) =>
+				this.read(CONTEXT_HISTORY_REPLIES, Math.round(newest * (i + 1) / count) + 1, 'assistant').catch(() => [])),
+		]);
+		const points = new Map(); // by sequence number: neighboring samples can find the same replies
+		for (const event of samples.flat()) {
 			const tokens = requestTokens(event);
 			if (tokens > 0) points.set(eventSeq(event), { time: Date.parse(event.created_at), tokens });
 		}
@@ -161,27 +166,71 @@ class SessionLog {
 	}
 }
 
+const readTree = (conversationId, orgId) =>
+	fetchPageJson(`https://claude.ai/api/organizations/${orgId}/chat_conversations/${conversationId}?tree=true&rendering_mode=messages`);
+
+// The current branch's messages, first to last.
+function treeBranch(tree) {
+	const messages = new Map(tree.chat_messages.map(message => [message.uuid, message]));
+	const branch = [];
+	for (let message = messages.get(tree.current_leaf_message_uuid); message; message = messages.get(message.parent_message_uuid)) branch.push(message);
+	return branch.reverse();
+}
+
+// Places a time of the session's log on the current branch, as { index, exact }: the log runs through every
+// retry and abandoned branch, the chart only through this one. The turn running at that time is the last
+// message sent before it. `index` is that of the message it answers; `exact` is false if the turn itself
+// belongs to another branch, then `index` is where that one split off.
+function branchLocator(tree) {
+	const branchIndex = new Map(treeBranch(tree).map((message, index) => [message.uuid, index]));
+	const parents = new Map(tree.chat_messages.map(message => [message.uuid, message.parent_message_uuid]));
+	const sent = tree.chat_messages.filter(message => message.sender === 'human')
+		.map(message => ({ time: Date.parse(message.created_at), uuid: message.uuid })).sort((a, b) => a.time - b.time);
+	return (time) => {
+		const turn = sent.findLast(message => message.time <= time) ?? sent[0];
+		if (!turn) return null;
+		if (branchIndex.has(turn.uuid)) return { index: branchIndex.get(turn.uuid), exact: true };
+		// A message since edited or sent again sits in the same spot as its replacement.
+		let uuid = parents.get(turn.uuid);
+		if (branchIndex.has(uuid)) return { index: branchIndex.get(uuid) + 1, exact: true };
+		while (uuid && !branchIndex.has(uuid)) uuid = parents.get(uuid);
+		return { index: branchIndex.get(uuid) ?? 0, exact: false };
+	};
+}
+
+// The history before the chat moved to a workspace, whose log starts only then: estimated from the
+// messages' lengths, scaled so that it meets the first size measured there (`first`). `fixed` is the
+// context's prompt and tools. Empty if the chat has no such part.
+function estimateEarlierHistory(tree, first, fixed) {
+	const earlier = treeBranch(tree).filter(message => Date.parse(message.created_at) < first.time);
+	const lengthOf = blocks => (blocks ?? []).reduce((sum, block) => sum + (block.text?.length ?? 0), 0);
+	let characters = 0;
+	const sizes = earlier.map((message) => {
+		characters += lengthOf(message.content) + (message.attachments ?? []).reduce((sum, file) => sum + (file.extracted_content?.length ?? 0), 0);
+		if (message.compaction_summary?.length) characters = lengthOf(message.compaction_summary); // all it had was replaced
+		return { time: Date.parse(message.created_at), characters };
+	});
+	// The turn that started the log is the measurement's own: not worth a line of its own.
+	if (sizes.length < 4 || !(characters > 0 && first.tokens > fixed)) return [];
+	return sizes.map((size, index) => ({ index, time: size.time, tokens: Math.round(fixed + size.characters / characters * (first.tokens - fixed)), estimated: true }));
+}
+
 // A compaction from before claude.ai's merge: the message tree carries its summary, on the last message
 // it replaced.
-async function readTreeCompaction(conversationId, orgId) {
-	const tree = await fetchPageJson(`https://claude.ai/api/organizations/${orgId}/chat_conversations/${conversationId}?tree=true&rendering_mode=messages`);
-	const messages = new Map(tree.chat_messages.map(message => [message.uuid, message]));
+function treeCompaction(tree) {
 	const textOf = blocks => (blocks ?? []).filter(block => block.type === 'text').map(block => block.text).join('\n\n').trim();
-	let next = null; // the message after `message` on the branch
-	for (let message = messages.get(tree.current_leaf_message_uuid); message; message = messages.get(message.parent_message_uuid)) {
-		if (message.compaction_summary?.length) {
-			return {
-				at: message.updated_at ?? null,
-				tokensBefore: null,
-				tokensAfter: null,
-				manual: false,
-				summary: textOf(message.compaction_summary),
-				oldestKept: next && { text: textOf(next.content), fromUser: next.sender === 'human' },
-			};
-		}
-		next = message;
-	}
-	return null;
+	const branch = treeBranch(tree);
+	const index = branch.findLastIndex(message => message.compaction_summary?.length);
+	if (index < 0) return null;
+	const next = branch[index + 1];
+	return {
+		at: branch[index].updated_at ?? null,
+		tokensBefore: null,
+		tokensAfter: null,
+		manual: false,
+		summary: textOf(branch[index].compaction_summary),
+		oldestKept: next ? { text: textOf(next.content), fromUser: next.sender === 'human' } : null,
+	};
 }
 
 // ========== NUMBERS ==========
@@ -304,18 +353,21 @@ function niceCeiling(value) {
 	return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(step => step * magnitude).find(step => step >= value);
 }
 
-// The context's size over time: one line, the compaction marked, a crosshair for the values.
-function createHistoryChart(points, compactedAt) {
+// The context's size over the conversation: one line (dashed where estimated), the compaction marked, a
+// crosshair for the values. Spaced by the branch's messages (`index`) rather than by time: by time, the
+// busy days of a chat left alone for a month would be squeezed into a corner.
+function createHistoryChart(points, compactedIndex) {
 	const WIDTH = 320;
 	const HEIGHT = 150;
 	const plot = { left: 36, right: WIDTH - 8, top: 16, bottom: HEIGHT - 20 };
-	const start = points[0].time;
-	const span = Math.max(points.at(-1).time - start, 1);
+	const start = points[0].index;
+	const span = Math.max(points.at(-1).index - start, 0.001);
 	const step = niceCeiling(Math.max(...points.map(point => point.tokens)) / 3);
 	const ceiling = step * 3;
-	const x = time => plot.left + (time - start) / span * (plot.right - plot.left);
+	const x = point => plot.left + (point.index - start) / span * (plot.right - plot.left);
 	const y = tokens => plot.bottom - tokens / ceiling * (plot.bottom - plot.top);
-	const sameDay = new Date(start).toDateString() === new Date(start + span).toDateString();
+	const last = points.at(-1);
+	const sameDay = new Date(points[0].time).toDateString() === new Date(last.time).toDateString();
 	const when = (time, options) => new Date(time).toLocaleString(currentLocale(), options);
 
 	const chart = contextElement('ut-context-chart');
@@ -327,15 +379,22 @@ function createHistoryChart(points, compactedAt) {
 	}
 	const edge = sameDay ? { timeStyle: 'short' } : { month: 'short', day: 'numeric' };
 	svg.append(
-		svgElement('text', { class: 'ut-context-axis', x: plot.left, y: HEIGHT - 5 }, when(start, edge)),
-		svgElement('text', { class: 'ut-context-axis', x: plot.right, y: HEIGHT - 5, 'text-anchor': 'end' }, when(start + span, edge)));
+		svgElement('text', { class: 'ut-context-axis', x: plot.left, y: HEIGHT - 5 }, when(points[0].time, edge)),
+		svgElement('text', { class: 'ut-context-axis', x: plot.right, y: HEIGHT - 5, 'text-anchor': 'end' }, when(last.time, edge)));
 
-	const path = points.map((point, i) => `${i ? 'L' : 'M'}${x(point.time).toFixed(1)} ${y(point.tokens).toFixed(1)}`).join('');
+	const path = part => part.map((point, i) => `${i ? 'L' : 'M'}${x(point).toFixed(1)} ${y(point.tokens).toFixed(1)}`).join('');
+	const measured = points.filter(point => !point.estimated);
+	const estimated = points.slice(0, points.length - measured.length);
 	svg.append(
-		svgElement('path', { class: 'ut-context-area', d: `${path}L${x(points.at(-1).time)} ${plot.bottom}L${plot.left} ${plot.bottom}Z` }),
-		svgElement('path', { class: 'ut-context-line', d: path }));
+		svgElement('path', { class: 'ut-context-area', d: `${path(points)}L${x(last)} ${plot.bottom}L${plot.left} ${plot.bottom}Z` }),
+		svgElement('path', { class: 'ut-context-line', d: path(measured) }));
+	if (estimated.length) {
+		svg.append(
+			svgElement('path', { class: 'ut-context-line ut-context-estimated', d: path([...estimated, measured[0]]) }),
+			svgElement('text', { class: 'ut-context-axis', x: plot.left, y: plot.top - 5 }, localize('context.estimated')));
+	}
 
-	const mark = compactedAt ? x(Date.parse(compactedAt)) : NaN;
+	const mark = compactedIndex === null ? NaN : x({ index: compactedIndex });
 	if (mark >= plot.left && mark <= plot.right) {
 		const before = mark > (plot.left + plot.right) / 2;
 		svg.append(
@@ -343,25 +402,24 @@ function createHistoryChart(points, compactedAt) {
 			svgElement('text', { class: 'ut-context-axis', x: mark + (before ? -5 : 5), y: plot.top - 5, 'text-anchor': before ? 'end' : 'start' }, localize('length.compacted')));
 	}
 
-	const last = points.at(-1);
 	const crosshair = svgElement('line', { class: 'ut-context-crosshair', y1: plot.top, y2: plot.bottom });
 	const dot = svgElement('circle', { class: 'ut-context-dot', r: 4 });
 	const readout = contextElement('ut-context-readout text-text-400');
 	// Under the chart: the latest point, or the one pointed at.
 	const show = (point, pointed) => {
-		dot.setAttribute('cx', x(point.time));
+		dot.setAttribute('cx', x(point));
 		dot.setAttribute('cy', y(point.tokens));
-		crosshair.setAttribute('x1', x(point.time));
-		crosshair.setAttribute('x2', x(point.time));
+		crosshair.setAttribute('x1', x(point));
+		crosshair.setAttribute('x2', x(point));
 		crosshair.style.display = pointed ? '' : 'none';
-		readout.textContent = `${when(point.time, { dateStyle: 'medium', timeStyle: 'short' })}: ${fmtNum(point.tokens)} ${localize('common.unit_tokens')}`;
+		readout.textContent = `${when(point.time, { dateStyle: 'medium', timeStyle: 'short' })}: ${point.estimated ? '~' : ''}${fmtNum(point.tokens)} ${localize('common.unit_tokens')}`;
 	};
 	svg.append(crosshair, dot);
 	show(last, false);
 	const pointAt = (event) => {
 		const box = svg.getBoundingClientRect();
 		const at = (event.clientX - box.left) / box.width * WIDTH;
-		show(points.reduce((best, point) => Math.abs(x(point.time) - at) < Math.abs(x(best.time) - at) ? point : best), true);
+		show(points.reduce((best, point) => Math.abs(x(point) - at) < Math.abs(x(best) - at) ? point : best), true);
 	};
 	svg.addEventListener('pointermove', pointAt);
 	svg.addEventListener('pointerdown', pointAt);
@@ -492,9 +550,11 @@ function showContextPanel(conversationData) {
 	const log = sessionContext?.sessionId ? new SessionLog(sessionContext.sessionId, orgId) : null;
 	const reading = (what, promise) => promise.catch((error) => {
 		Log('error', `Context panel of ${conversationId}, ${what}:`, error);
-		return null;
+		return undefined;
 	});
 	const loading = () => createLoadingContent(localize('shared.loading'));
+	let treePromise = null; // read once, by whichever part needs it first
+	const tree = () => treePromise ??= readTree(conversationId, orgId);
 
 	const left = contextElement('ut-context-numbers');
 	const right = contextElement(hasTexts ? 'ut-context-contents' : 'ut-context-numbers');
@@ -506,17 +566,30 @@ function showContextPanel(conversationData) {
 		const history = contextElement('ut-context-section');
 		(hasTexts ? left : right).appendChild(history);
 		history.append(contextElement(CLAUDE_CLASSES.LABEL, localize('context.over_time')), loading());
-		reading('history', log.history()).then((points) => {
+		reading('history', Promise.all([log.history(), tree()])).then(([points, messages] = []) => {
+			if (!points?.length) return history.remove();
+			const locate = branchLocator(messages);
+			const byIndex = new Map(); // one point per spot: its latest try
+			for (const point of points) {
+				const spot = locate(point.time);
+				if (spot?.exact) byIndex.set(spot.index, { ...point, index: spot.index });
+			}
 			// The samples stop at some earlier reply: end on the present.
-			const now = { time: conversationData.lastMessageTimestamp, tokens: conversationData.length };
-			if (now.time > points?.at(-1)?.time) points.push(now);
-			if (!points || points.length < 2) history.remove();
-			else history.lastChild.replaceWith(createHistoryChart(points, compactedAt));
+			const end = treeBranch(messages).length;
+			byIndex.set(end, { index: end, time: conversationData.lastMessageTimestamp, tokens: conversationData.length });
+			const { breakdown } = sessionContext;
+			const earlier = estimateEarlierHistory(messages, points[0], breakdown ? breakdown.connectors + breakdown.instructions : 0);
+			const measured = [...byIndex.values()].filter(point => !(point.index < earlier.length)).sort((a, b) => a.index - b.index);
+			const line = [...earlier, ...measured];
+			if (line.length < 2) return history.remove();
+			// Between the message the compacted turn answers and the next.
+			const compactedIndex = compactedAt ? locate(Date.parse(compactedAt)).index + 0.5 : null;
+			history.lastChild.replaceWith(createHistoryChart(line, compactedIndex));
 		});
 	}
 	if (hasTexts) {
 		right.appendChild(loading());
-		reading('compaction', compactedAt ? log.compaction(compactedAt) : readTreeCompaction(conversationId, orgId)).then((compaction) => {
+		reading('compaction', compactedAt ? log.compaction(compactedAt) : tree().then(treeCompaction)).then((compaction) => {
 			right.replaceChildren(...createLastCompaction(compaction, conversationData));
 		});
 	}

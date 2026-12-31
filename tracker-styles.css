@@ -455,6 +455,10 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	stroke-linecap: round;
 }
 
+.ut-context-estimated {
+	stroke-dasharray: 2 5;
+}
+
 .ut-context-area {
 	fill: var(--ut-messages);
 	opacity: 0.1;
