@@ -119,6 +119,16 @@ class LengthUI {
 		const length = document.createElement('span');
 		const max = document.createElement('span');
 		const compacted = document.createElement('span');
+		// Opens the compaction's window, when there's something to show (see renderCompactedLabel).
+		const openCompaction = () => {
+			if (hasCompactionDetails(this.state.conversationData)) showCompactionWindow(this.state.conversationData);
+		};
+		compacted.addEventListener('click', openCompaction);
+		compacted.addEventListener('keydown', (e) => {
+			if (e.key !== 'Enter' && e.key !== ' ') return;
+			e.preventDefault();
+			openCompaction();
+		});
 		const cost = document.createElement('span');
 		const cached = document.createElement('span');
 
@@ -282,10 +292,11 @@ class LengthUI {
 		// Length: red when near the context window the next message gets (isLong).
 		const lengthColor = conversationData.isLong(currentModelVersion) ? RED_WARNING : BLUE_HIGHLIGHT;
 		const lengthLabel = conversationData.lengthIsEstimate ? localize('length.label_estimate') : localize('length.label');
-		length.innerHTML = `${lengthLabel}: <span style="color: ${lengthColor}">${fmtNum(conversationData.length)}</span> ${localize('common.unit_tokens')}`;
+		// On a phone the compaction's arrow takes the unit's place: the line has no room for both.
+		const unit = isMobileLayout() && conversationData.compacted ? '' : ` ${localize('common.unit_tokens')}`;
+		length.innerHTML = `${lengthLabel}: <span style="color: ${lengthColor}">${fmtNum(conversationData.length)}</span>${unit}`;
 
-		// Shown only on a compacted chat: the length restarted at the summary.
-		compacted.innerHTML = conversationData.compacted ? `<span style="color: ${RED_WARNING}">${localize('length.compacted')}</span>` : '';
+		this.renderCompactedLabel();
 
 		// Update length tooltip based on estimate status
 		let baseTooltip = localize('length.tooltip_length');
@@ -358,14 +369,37 @@ class LengthUI {
 		return Math.round(interpolatedFutureCost * weight) / 1_000_000;
 	}
 
+	// Shown only on a compacted chat: the length restarted at the summary. A phone has room for just an
+	// arrow after the length.
+	renderCompactedLabel() {
+		const { compacted } = this.elements.titleArea;
+		const { conversationData } = this.state;
+		const clickable = hasCompactionDetails(conversationData);
+		const mobile = isMobileLayout();
+		const label = mobile ? '⟲' : localize('length.compacted') + (clickable ? ' ›' : '');
+		compacted.textContent = conversationData?.compacted ? label : '';
+		compacted.style.color = RED_WARNING;
+		compacted.classList.toggle('ut-compacted-button', clickable);
+		compacted.classList.toggle('ut-compacted-arrow', mobile);
+		compacted.style.cursor = clickable ? 'pointer' : 'help';
+		if (clickable) {
+			compacted.setAttribute('role', 'button');
+			compacted.setAttribute('aria-label', localize('length.compacted'));
+			compacted.tabIndex = 0;
+		} else {
+			for (const name of ['role', 'aria-label', 'tabindex']) compacted.removeAttribute(name);
+		}
+		this.elements.tooltips.compacted.updateText(localize('length.tooltip_compacted') + (clickable ? '\n' + localize('length.tooltip_compacted_click') : ''));
+	}
+
 	renderTitleContainer() {
 		const { length, compacted, max, cost, cached, container } = this.elements.titleArea;
 		container.innerHTML = '';
 
 		let elements;
 		if (isMobileLayout()) {
-			// No room for the compacted label, max or cost on a phone: the line already fills it.
-			elements = [length, cached].filter(el => el.innerHTML);
+			// No room for max or cost on a phone: the line already fills it.
+			elements = [length, compacted, cached].filter(el => el.innerHTML);
 		} else {
 			elements = [length, compacted, max, cost, cached].filter(el => el.innerHTML);
 		}
@@ -376,7 +410,8 @@ class LengthUI {
 			container.appendChild(element);
 			if (index < elements.length - 1) {
 				const sep = document.createElement('span');
-				sep.innerHTML = separator;
+				// The phone's arrow belongs to the length before it.
+				sep.innerHTML = isMobileLayout() && elements[index + 1] === compacted ? ' ' : separator;
 				container.appendChild(sep);
 			}
 		});
@@ -593,7 +628,7 @@ class LengthUI {
 				const mobileLayout = isMobileLayout();
 				if (mobileLayout !== this.state.mobileLayout) {
 					this.state.mobileLayout = mobileLayout;
-					this.renderTitleContainer();
+					this.renderCostAndLength(); // rebuilds the line too
 				}
 				this.tickOutlook();
 				const cacheExpired = this.renderCachedTime();

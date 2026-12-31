@@ -995,7 +995,10 @@ class ConversationAPI {
 		// Not awaited yet: it runs alongside the tokenizing below.
 		const askSession = conversationData.workspace_upgraded && this.api.pageFetchImpl && (settled || endsOnNewestMessage(conversationData));
 		const contextUsage = askSession
-			? findWorkspaceSession(this.conversationId).then(id => id && this.getContextUsage(id, { reuse: !settled }))
+			? findWorkspaceSession(this.conversationId).then(async id => {
+				const usage = id && await this.getContextUsage(id, { reuse: !settled });
+				return usage && { ...usage, sessionId: id };
+			})
 			: null;
 		const cachingInfo = await this.getCachingInfo(isNewMessage);
 		if (!cachingInfo) {
@@ -1299,11 +1302,15 @@ class ConversationAPI {
 			lastMessageTimestamp: lastMessageTimestamp,
 			lengthIsEstimate: lengthIsEstimate && !lengthIsExact,
 			compacted,
+			summaryInTree: !!currentTrunk[compactionIdx]?.compaction_summary?.length,
 			orgId: this.api.orgId,
 			workspaceUpgraded: !!conversationData.workspace_upgraded,
 			// The session's own context window, which beats CONFIG.CONTEXT_WINDOWS (see getContextWindow).
 			sessionContext: lengthIsExact && Number.isFinite(real.maxTokens)
-				? { model: real.model, window: real.maxTokens, compactAt: real.autoCompactThreshold ?? null }
+				? {
+					model: real.model, window: real.maxTokens, compactAt: real.autoCompactThreshold ?? null,
+					sessionId: real.sessionId, compactedAt: real.lastCompactedAt ?? null
+				}
 				: null
 		});
 	}

@@ -244,3 +244,54 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 :root:has(.dframe-chrome-bar [data-testid="chat-header"] > .ut-title-band) .dframe-content-inner::before {
     translate: 0 var(--ut-title-band-extend, 0px);
 }
+
+/* The "Compacted" label when it opens the compaction window (length_ui.js, compaction_window.js) */
+/* 16px tall in all, the line's own height: the header clips anything taller. */
+.ut-compacted-button {
+	display: inline-block;
+	box-sizing: border-box;
+	height: 16px;
+	line-height: 14px;
+	vertical-align: top;
+	border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+	border-radius: 999px;
+	padding: 0 6px;
+	-webkit-app-region: no-drag;
+}
+
+/* The phone's arrow: no room for the pill, but a finger-sized target around it. */
+.ut-compacted-button.ut-compacted-arrow {
+	position: relative;
+	border: none;
+	padding: 0;
+	line-height: 16px;
+}
+
+.ut-compacted-arrow::after {
+	content: '';
+	position: absolute;
+	inset: -12px;
+}
+
+.ut-compacted-button:hover,
+.ut-compacted-button:focus-visible {
+	background-color: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.ut-compaction-window {
+	max-width: 40rem;
+}
+
+.ut-compaction-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	padding: 8px 12px;
+	border-radius: 6px;
+	background-color: var(--cds-alpha-2, color-mix(in srgb, currentColor 10%, transparent));
+}
+
+.ut-compaction-text.ut-clamped {
+	max-height: 13.5em;
+	overflow: hidden;
+	cursor: pointer;
+}
