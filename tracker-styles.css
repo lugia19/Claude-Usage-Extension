@@ -288,6 +288,8 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	--ut-messages: #257de0;
 	--ut-connectors: #f47230;
 	--ut-instructions: #00b894;
+	--ut-compaction: #f2a600;
+	--ut-surface: #fff;
 	--ut-context-edge: color-mix(in srgb, currentColor 16%, transparent);
 	display: grid;
 	grid-template-columns: 22rem minmax(0, 1fr);
@@ -298,6 +300,8 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	--ut-messages: #338ced;
 	--ut-connectors: #e76624;
 	--ut-instructions: #00a888;
+	--ut-compaction: #e0a012;
+	--ut-surface: #303030;
 }
 
 .ut-context-modal {
@@ -437,18 +441,40 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	opacity: 0.4;
 }
 
-/* Where the chat gets compacted: a reference line, so in the text's color, not the data's. */
+/* Where the chat gets compacted. */
 .ut-context-limit {
-	stroke: currentColor;
-	stroke-width: 1.5;
-	stroke-dasharray: 6 4;
-	opacity: 0.45;
-}
-
-.ut-context-mark {
 	stroke: #de2929;
 	stroke-width: 1.5;
 	stroke-dasharray: 6 4;
+}
+
+/* Where it was. */
+.ut-context-compaction {
+	fill: var(--ut-compaction);
+	stroke: var(--ut-surface);
+	stroke-width: 1.5;
+}
+
+.ut-context-chart-footer {
+	display: flex;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0 12px;
+	margin-top: 4px;
+	font-size: 12px;
+}
+
+.ut-context-chart-key {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.ut-context-compaction-key {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background-color: var(--ut-compaction);
 }
 
 .ut-context-line {
@@ -473,8 +499,6 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 }
 
 .ut-context-readout {
-	margin-top: 4px;
-	font-size: 12px;
 	font-variant-numeric: tabular-nums;
 }
 

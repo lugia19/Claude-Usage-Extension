@@ -198,6 +198,21 @@ function branchLocator(tree) {
 	};
 }
 
+// Where the current branch was compacted, as positions between its messages. From claude.ai's markers, each
+// kind of which lands elsewhere: an empty reply after the one the compaction ran before, or right after a
+// typed /compact; before claude.ai's merge, a summary on the last message it replaced.
+function branchCompactions(tree) {
+	const branch = treeBranch(tree);
+	const isEmptyReply = message => message.sender === 'assistant' && !(message.content ?? []).length;
+	return branch.flatMap((message, index) => {
+		const parent = branch[index - 1];
+		if (message.compaction_summary?.length) return [index - 0.5];
+		if (!parent || !isEmptyReply(message)) return [];
+		if (parent.sender === 'assistant') return [index - 1.5];
+		return /^\s*\/compact\b/.test(parent.content?.[0]?.text ?? '') ? [index - 0.5] : [];
+	});
+}
+
 // The history before the chat moved to a workspace, whose log starts only then: estimated from the
 // messages' lengths, scaled so that it meets the first size measured there (`first`). `fixed` is the
 // context's prompt and tools. Empty if the chat has no such part.
@@ -346,11 +361,12 @@ const svgElement = (name, attributes = {}, text = '') => {
 	return element;
 };
 
-// The context's size over the conversation: one line (dashed where estimated), the compaction marked, a
-// crosshair for the values. Spaced by the branch's messages (`index`) rather than by time: by time, the
-// busy days of a chat left alone for a month would be squeezed into a corner. Always up to the whole
-// context window, with the point where the chat gets compacted (null if unknown).
-function createHistoryChart(points, compactedIndex, { window, compactAt }) {
+// The context's size over the conversation: one line (dashed where estimated), a dot where it was compacted
+// (`compactions`, as positions between messages), a crosshair for the values. Spaced by the branch's
+// messages (`index`) rather than by time: by time, the busy days of a chat left alone for a month would be
+// squeezed into a corner. Always up to the whole context window, with the point where the chat gets
+// compacted (null if unknown).
+function createHistoryChart(points, compactions, { window, compactAt }) {
 	const WIDTH = 320;
 	const HEIGHT = 170;
 	const plot = { left: 36, right: WIDTH - 8, top: 16, bottom: HEIGHT - 20 };
@@ -394,13 +410,9 @@ function createHistoryChart(points, compactedIndex, { window, compactAt }) {
 			svgElement('text', { class: 'ut-context-axis', x: plot.left + 4, y: y(compactAt) - 4 }, localize('context.compacts_at', { tokens: fmtCompactNum(compactAt) })));
 	}
 
-	const mark = compactedIndex === null ? NaN : x({ index: compactedIndex });
-	if (mark >= plot.left && mark <= plot.right) {
-		const before = mark > (plot.left + plot.right) / 2;
-		svg.append(
-			svgElement('line', { class: 'ut-context-mark', x1: mark, x2: mark, y1: plot.top - 4, y2: plot.bottom }),
-			svgElement('text', { class: 'ut-context-axis', x: mark + (before ? -5 : 5), y: plot.top - 5, 'text-anchor': before ? 'end' : 'start' }, localize('length.compacted')));
-	}
+	// On the last point before each, the top of the drop.
+	const peaks = new Set(compactions.map(index => points.findLast(point => point.index <= index)).filter(Boolean));
+	const dots = [...peaks].map(point => svgElement('circle', { class: 'ut-context-compaction', cx: x(point), cy: y(point.tokens), r: 4.5 }));
 
 	const crosshair = svgElement('line', { class: 'ut-context-crosshair', y1: plot.top, y2: plot.bottom });
 	const dot = svgElement('circle', { class: 'ut-context-dot', r: 4 });
@@ -414,7 +426,7 @@ function createHistoryChart(points, compactedIndex, { window, compactAt }) {
 		crosshair.style.display = pointed ? '' : 'none';
 		readout.textContent = `${when(point.time, { dateStyle: 'medium', timeStyle: 'short' })}: ${point.estimated ? '~' : ''}${fmtNum(point.tokens)} ${localize('common.unit_tokens')}`;
 	};
-	svg.append(crosshair, dot);
+	svg.append(crosshair, dot, ...dots);
 	show(last, false);
 	const pointAt = (event) => {
 		const box = svg.getBoundingClientRect();
@@ -424,7 +436,14 @@ function createHistoryChart(points, compactedIndex, { window, compactAt }) {
 	svg.addEventListener('pointermove', pointAt);
 	svg.addEventListener('pointerdown', pointAt);
 	svg.addEventListener('pointerleave', () => show(last, false));
-	chart.append(svg, readout);
+	const footer = contextElement('ut-context-chart-footer');
+	footer.appendChild(readout);
+	if (dots.length) {
+		const key = contextElement('ut-context-chart-key text-text-400');
+		key.append(contextElement('ut-context-compaction-key'), localize('length.compacted'));
+		footer.appendChild(key);
+	}
+	chart.append(svg, footer);
 	return chart;
 }
 
@@ -583,9 +602,11 @@ function showContextPanel(conversationData) {
 			const measured = [...byIndex.values()].filter(point => !(point.index < earlier.length)).sort((a, b) => a.index - b.index);
 			const line = [...earlier, ...measured];
 			if (line.length < 2) return history.remove();
-			// Between the message the compacted turn answers and the next.
-			const compactedIndex = compactedAt ? locate(Date.parse(compactedAt)).index + 0.5 : null;
-			history.lastChild.replaceWith(createHistoryChart(line, compactedIndex, contextWindow));
+			const compactions = branchCompactions(messages);
+			// The last one's marker can be on another branch (see CLAUDE.md, Compaction).
+			const latest = compactedAt ? locate(Date.parse(compactedAt)).index + 0.5 : null;
+			if (latest !== null && !compactions.some(index => Math.abs(index - latest) <= 1)) compactions.push(latest);
+			history.lastChild.replaceWith(createHistoryChart(line, compactions, contextWindow));
 		});
 	}
 	if (hasTexts) {
