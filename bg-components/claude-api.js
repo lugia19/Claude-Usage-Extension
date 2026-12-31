@@ -215,7 +215,6 @@ export async function storeSseUsage(api, limits) {
 		session: mergeSseWindow(previous.session, limits.session),
 		weekly: mergeSseWindow(previous.weekly, limits.weekly)
 	}, SSE_USAGE_TTL);
-	await Log("Stored stream usage for:", orgId, limits);
 }
 
 // Guards one edge case: a subscription that ended. getOrgInfo caches the org record - and with it
@@ -259,34 +258,24 @@ async function applySseUsageFallback(usageData, api) {
 		usageData.subscriptionTier = tier;
 	}
 
-	// Which limits /usage itself reported, before anything is filled in, so a log shows which shape
-	// of free-plan response this account gets.
-	const reported = usageData.getActiveLimits().map(limit => limit.key);
-
 	const stored = await sseUsageCache.get(usageData.orgId);
-	if (!stored) {
-		await Log("Free plan, /usage reported:", reported, "- no stream usage stored yet");
-		return;
-	}
+	if (!stored) return;
 
 	// A window whose reset has passed is not "stale data to refresh" - there is no active window at
 	// all until the next message, and its true figure is unknowable until then. Dropping it also
 	// stops UsageUI.checkExpiredLimits() asking for a refresh that can only ever return this same
 	// snapshot, which would otherwise retry on its backoff up to the five-minute ceiling forever.
 	const now = Date.now();
-	const applied = [];
 	for (const key of ['session', 'weekly']) {
 		if (usageData.limits[key]) continue;
 		const limit = stored[key];
 		if (!limit?.resetsAt || limit.resetsAt <= now) continue;
 		usageData.limits[key] = { ...limit };
-		applied.push(key);
 	}
 
 	// These percentages only advance when a message is sent, since sending is the only thing that
 	// refreshes them. Between messages they are a floor, never an overstatement - usage within a
 	// window only ever rises.
-	await Log("Free plan, /usage reported:", reported, "- filled from the stream:", applied);
 }
 
 // Pure HTTP/API layer
@@ -331,7 +320,8 @@ async function parseJsonResponse(response, label) {
 		} catch (cause) {
 			const error = buildError(response, label, body);
 			error.cause = cause;
-			await Log("error", error.message, error.snippet);
+			// Not the snippet: a cut-off response can be chat content.
+			await Log("error", error.message, `(${body.length} chars)`);
 			throw error;
 		}
 	}
@@ -489,7 +479,7 @@ class ClaudeAPI {
 			enabled_bananagrams: settings.enabled_bananagrams	// Drive search: only marks the length an estimate
 		} : null;
 		if (flags) await accountSettingsCache.set(this.orgId, flags, ACCOUNT_SETTINGS_TTL);
-		await Log("Fetched bootstrap for:", this.orgId, org?.name, flags);
+		await Log("Account settings:", flags); // not the org's name: it can hold the user's email
 		return { org, flags };
 	}
 
@@ -526,7 +516,6 @@ class ClaudeAPI {
 		if (profileData.conversation_preferences) {
 			totalTokens = await tokenCounter.countText(profileData.conversation_preferences) + CONFIG.PREFERENCES_SECTION_TOKENS;
 		}
-		await Log(`Profile tokens: ${totalTokens}`);
 		await profileTokensCache.set(this.orgId, totalTokens, PROFILE_TOKENS_TTL);
 		return totalTokens;
 	}
@@ -585,7 +574,6 @@ class MessageAPI {
 	// Now owns file download logic
 	async getUploadedFileAsBase64(url) {
 		try {
-			await Log(`Starting file download from: https://claude.ai${url}`);
 			const response = await this.api.fetchUrl(`https://claude.ai${url}`);
 			if (!response.ok) {
 				await Log("error", 'Fetch failed:', response.status, response.statusText);
@@ -597,7 +585,6 @@ class MessageAPI {
 				const reader = new FileReader();
 				reader.onloadend = async () => {
 					const base64Data = reader.result.split(',')[1];
-					await Log('Base64 length:', base64Data.length);
 					resolve({
 						data: base64Data,
 						media_type: blob.type
@@ -766,7 +753,6 @@ class ConversationAPI {
 			return null;
 		}
 
-		await Log("CacheV2: Trunk has", currentTrunk.length, "messages");
 
 		// Step 3: Collect recent off-trunk assistant leaves
 		// Only leaves (no children) — one per branch tip, avoids duplicates
@@ -780,7 +766,6 @@ class ConversationAPI {
 			}
 		}
 
-		await Log("CacheV2: Found", recentOffTrunkLeaves.length, "recent off-trunk assistant leaves");
 
 		// Step 4: Fast path — check if the latest trunk activity keeps the cache alive
 		// If the most recent assistant on trunk is <1h from now, the latest user message has an active anchor.
@@ -838,9 +823,6 @@ class ConversationAPI {
 						}
 					}
 					conversationIsCachedUntil = latestChildTime + cache_lifetime;
-
-					await Log("CacheV2: Fast path — cache active, boundary at",
-						cacheEndId.substring(0, 8), ", expires at", new Date(conversationIsCachedUntil).toISOString());
 				}
 			}
 
@@ -850,7 +832,6 @@ class ConversationAPI {
 			// The trunk user message at the junction has an active anchor if chain is valid.
 			// We want the LATEST such trunk human.
 			if (!conversationIsCached && recentOffTrunkLeaves.length > 0) {
-				await Log("CacheV2: Slow path — checking", recentOffTrunkLeaves.length, "off-trunk leaves");
 
 				let latestTrunkIdx = -1; // index in currentTrunk of the best candidate
 
@@ -896,10 +877,6 @@ class ConversationAPI {
 						cacheEndId = anchorHuman.uuid;
 						conversationIsCached = true;
 						conversationIsCachedUntil = leafExpiresAt;
-
-						await Log("CacheV2: Slow path — active anchor at",
-							anchorHuman.uuid.substring(0, 8), "via leaf",
-							leaf.uuid.substring(0, 8), "(", Math.round((now - leafTime) / 60000), "min ago)");
 					}
 				}
 			}
@@ -1014,7 +991,6 @@ class ConversationAPI {
 	// the session is awake, on this branch, and past any logged answer. Otherwise it's asked only if it
 	// is on the branch shown.
 	async getInfo(isNewMessage, { settled = false } = {}) {
-		await Log("API: Requesting information for conversation:", this.conversationId);
 		const conversationData = await this.getData(true);
 		// Not awaited yet: it runs alongside the tokenizing below.
 		const askSession = conversationData.workspace_upgraded && this.api.pageFetchImpl && (settled || endsOnNewestMessage(conversationData));
@@ -1072,9 +1048,7 @@ class ConversationAPI {
 		}
 
 		// The parts of the system prompt a setting switches on (prompt sections plus their tools),
-		// static and in the cached prefix like the rest of it. One log line, not one per setting:
-		// logging is always on and the log is capped.
-		await Log("Enabled settings:", Object.keys(effectiveSettings).filter(key => effectiveSettings[key]).join(', '));
+		// static and in the cached prefix like the rest of it.
 		const featureTokens = Object.entries(CONFIG.FEATURE_PROMPT_TOKENS)
 			.filter(([setting]) => effectiveSettings[setting])
 			.reduce((sum, [, tokens]) => sum + tokens, 0);
@@ -1100,7 +1074,6 @@ class ConversationAPI {
 			const summaryTokens = boundary.compaction_summary?.length
 				? await tokenCounter.countText(boundary.compaction_summary.flatMap(block => getTextFromContent(block)).join("\n"))
 				: CONFIG.COMPACTION_SUMMARY_TOKENS;
-			await Log(`Compaction at trunk message ${compactionIdx + 1}/${currentTrunk.length}: summary ${summaryTokens} tokens`);
 			lengthTokens += summaryTokens;
 			costTokens += conversationIsCached ? summaryTokens * CONFIG.CACHING_MULTIPLIER : summaryTokens;
 			futureCostTokens += next.conversationIsCached ? summaryTokens * CONFIG.CACHING_MULTIPLIER : summaryTokens;
@@ -1161,7 +1134,6 @@ class ConversationAPI {
 			// Update cache status — each boundary flips its own flag
 			if (message.uuid === now.cacheEndId) {
 				cacheIsActive = false;
-				await Log("Hit cache boundary at message:", message.uuid);
 			}
 			if (message.uuid === next.cacheEndId) {
 				cacheIsActiveNext = false;
@@ -1240,7 +1212,6 @@ class ConversationAPI {
 		const conversationModelVersion = conversationData.model || null;
 		const conversationModelType = modelFamilyFromVersion(conversationModelVersion);
 
-		await Log(`Total tokens for conversation ${this.conversationId}: ${lengthTokens} with model ${conversationModelType}`);
 
 		// Step 11: Modifiers — the per-request extras that are not part of the message tree.
 		//

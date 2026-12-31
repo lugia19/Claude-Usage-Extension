@@ -101,7 +101,6 @@ if (!isElectron) {
 //Alarm listeners
 
 async function handleAlarm(alarmName) {
-	await Log("Alarm triggered:", alarmName);
 
 	if (alarmName === 'checkResetNotifications') {
 		// Heartbeat: the only other things that refresh a tab's usage are sending a message and
@@ -198,17 +197,7 @@ async function Log(...args) {
 };
 
 async function logError(error) {
-	// If object is not an error, log it as a string
-	if (!(error instanceof Error)) {
-		await Log("error", JSON.stringify(error));
-		return
-	}
-
-	await Log("error", error.toString());
-	if ("captureStackTrace" in Error) {
-		Error.captureStackTrace(error, logError);
-	}
-	await Log("error", JSON.stringify(error.stack));
+	await Log("error", error); // the logger writes an Error out with its stack
 }
 
 
@@ -230,7 +219,6 @@ async function requestActiveOrgId(tab) {
 
 // Updates all tabs with usage data only
 async function updateAllTabsWithUsage(usageData = null) {
-	await Log("Updating all tabs with usage data");
 	const tabs = await browser.tabs.query({ url: "*://claude.ai/*" });
 
 	// Several tabs commonly share one org; fetch once per org rather than once per tab.
@@ -358,7 +346,9 @@ async function applyPendingModel(conversationData, orgId, conversationId) {
 
 // Updates a specific tab with conversation metrics
 async function updateTabWithConversationData(tabId, conversationData) {
-	await Log("Updating tab with conversation metrics:", tabId, conversationData);
+	const d = conversationData;
+	await Log(`Conversation ${d.conversationId}: ${d.length} tokens (${d.sessionContext ? 'session' : 'estimate'}), cost ${d.cost}, next ${d.futureCost}, ${d.modelVersion ?? 'model unknown'}, ` +
+		`${d.conversationIsCachedUntil ? `cached until ${new Date(d.conversationIsCachedUntil).toISOString()}` : 'not cached'}${d.compacted ? ', compacted' : ''}`);
 
 	sendTabMessage(tabId, {
 		type: 'updateConversationData',
@@ -439,7 +429,7 @@ async function requestData(message, sender, orgId) {
 		// cacheExpired: an open chat's prompt cache ran out. The entry already has the uncached costs, so
 		// there's nothing to recompute, however old it is.
 		if (cached && (cacheExpired || cached.freshUntil > Date.now())) {
-			await Log(`Cache hit for conversation: ${conversationId}`);
+			await Log(`Showing cached figures for ${conversationId}`);
 
 			// Swap to uncached costs if prompt cache has expired
 			if (cached.conversationIsCachedUntil && cached.conversationIsCachedUntil <= Date.now()) {
@@ -453,7 +443,6 @@ async function requestData(message, sender, orgId) {
 				data: { conversationData: cached }
 			});
 		} else {
-			await Log(`Cache miss for conversation: ${conversationId}`);
 			const conversation = await api.getConversation(conversationId);
 			const conversationData = await conversation.getInfo(false);
 
@@ -467,7 +456,6 @@ async function requestData(message, sender, orgId) {
 		}
 	}
 
-	await Log("Sent update messages to tab");
 	return true;
 }
 messageRegistry.register(requestData);
@@ -570,10 +558,6 @@ async function reportStreamCompletion(message, sender, orgId) {
 	// estimate as fact. It's kept only as the next one's baseline.
 	provisional.freshUntil = 0;
 	await conversationCache.set(conversationId, provisional, CONVERSATION_CACHE_TTL);
-
-	await Log("Stream completion: provisional length", provisional.length,
-		"futureCost", provisional.futureCost, "(assistant", assistantTokens,
-		"prompt", promptTokens, ")");
 
 	await sendTabMessage(sender.tab.id, {
 		type: 'updateConversationData',
@@ -685,7 +669,6 @@ async function handleMessageFromContent(message, sender) {
 // build it from `details` (the tab the request came from) via the active container strategy.
 //
 async function runAuthoritativePass({ orgId, conversationId, api, tabId, expectedTurn }) {
-	await Log("Running authoritative pass for", conversationId, expectedTurn !== undefined ? `(stream settle, turn ${expectedTurn})` : '');
 
 	// Fetch current usage limits from endpoint, and send them out before getInfo, which can wait on a
 	// Claude Code session for a few seconds.
@@ -739,16 +722,12 @@ async function runAuthoritativePass({ orgId, conversationId, api, tabId, expecte
 	// runs on plain navigation, where there is no pendingRequest at all - assigning the tier default
 	// unconditionally there replaced a correct family (Fable) with a wrong one (Opus), leaving
 	// `model` and `modelVersion` describing different models.
-	await Log('authoritative pass: model -',
-		'from API:', conversationData.model, conversationData.modelVersion,
-		'| from pendingRequest:', pendingRequest?.model, pendingRequest?.modelVersion);
 	if (pendingRequest?.model) {
 		conversationData.model = pendingRequest.model;
 	}
 	if (pendingRequest?.modelVersion) {
 		conversationData.modelVersion = pendingRequest.modelVersion;
 	}
-	await Log('authoritative pass: model final:', conversationData.model, conversationData.modelVersion);
 
 	// If new message: update total tokens. Once per message, never on a repeat pass.
 	if (isNewMessage && !alreadyCounted) {
@@ -813,11 +792,10 @@ async function debugLogMessageCost(usageData, conversationData) {
 			};
 			existing.messages.push(entry);
 			existing.accumulatedCost = 0; // Reset accumulator
-			await Log(`Debug [${limitKey}]: logged message cost ${entry.totalCost} (accumulated: ${entry.accumulatedCost}, this msg: ${entry.cost}, delta: ${entry.percentageDelta}%)`);
+			await Log(`Limit ${limitKey}: ${entry.percentageDelta > 0 ? '+' : ''}${entry.percentageDelta}% after cost ${entry.totalCost}`);
 		} else {
 			// Percentage didn't change - accumulate the cost
 			existing.accumulatedCost += conversationData.cost;
-			await Log(`Debug [${limitKey}]: accumulated cost ${conversationData.cost}, total accumulated: ${existing.accumulatedCost}`);
 		}
 
 		existing.lastPercentage = limit.percentage;
@@ -848,22 +826,10 @@ async function scheduleResetNotifications(orgId, usageData) {
 
 // Listen for message sending
 async function onBeforeRequestHandler(details) {
-	await Log("Intercepted request:", details.url);
 	// A message send, from /completion or a merged-experience PerformAction: request-hook.js reports
 	// both as kind 'send' with the ids, isRetry, inheritsModel and the /completion body's fields.
 	if (details.kind === "send") {
-		await Log("Request sent - URL:", details.url);
 		const requestBodyJSON = details.requestBody; // parsed by the hook
-		// Shape only, never the prompt or attachment text: the debug log is persisted and viewable.
-		await Log("Request sent - Body:", {
-			model: requestBodyJSON?.model,
-			parent_message_uuid: requestBodyJSON?.parent_message_uuid,
-			turn_message_uuids: requestBodyJSON?.turn_message_uuids,
-			promptChars: requestBodyJSON?.prompt?.length ?? 0,
-			attachments: requestBodyJSON?.attachments?.length ?? 0,
-			files: requestBodyJSON?.files?.length ?? 0,
-			tools: requestBodyJSON?.tools?.length ?? 0,
-		});
 		const conversationId = details.conversationId;
 		if (!conversationId) {
 			await Log("warn", "Message send without a conversation id, not recorded:", details.url);
@@ -889,7 +855,6 @@ async function onBeforeRequestHandler(details) {
 		// none rather than a default that would overwrite it.
 		const modelVersion = requestBodyJSON?.model || (details.inheritsModel ? null : defaultModelVersionForTier(subscriptionTier));
 		const model = modelVersion && (modelFamilyFromVersion(modelVersion) || defaultModelForTier(subscriptionTier));
-		await Log("Model from request:", model, modelVersion);
 
 		// The uuid this generation's assistant message will have, declared by the client before the
 		// message exists. Present on /completion and /retry_completion alike (a regeneration gets a
@@ -906,7 +871,9 @@ async function onBeforeRequestHandler(details) {
 				"per-turn keying is degraded to newest-wins for this request");
 			turnUuid = `${SYNTHETIC_TURN_PREFIX}${Date.now()}`;
 		}
-		await Log(`Message sent - conversation ${conversationId}, turn ${turnUuid}`);
+		// Sizes only, never the prompt or attachment text: the debug log is persisted and viewable.
+		await Log(`${details.isRetry ? 'Retry' : 'Send'} in ${conversationId}, turn ${turnUuid}, ${modelVersion ?? "the chat's model"}: ` +
+			`${requestBodyJSON?.prompt?.length ?? 0} chars, ${(requestBodyJSON?.attachments?.length ?? 0) + (requestBodyJSON?.files?.length ?? 0)} files`);
 
 		// Size of the outgoing message, for the provisional estimate in reportStreamCompletion.
 		// This is the only place the prompt is visible - by the time the stream ends it is gone.
@@ -926,7 +893,6 @@ async function onBeforeRequestHandler(details) {
 		}
 
 		// Store pending request with all data
-		await Log('onBeforeRequest: storing modelVersion:', modelVersion, '| class:', model);
 		await setPendingRequest(orgId, conversationId, turnUuid, {
 			orgId: orgId,
 			conversationId: conversationId,
@@ -956,7 +922,7 @@ async function onBeforeRequestHandler(details) {
 	}
 
 	if (details.method === "GET" && details.url.includes("/settings/billing")) {
-		await Log("Hit the billing page, let's make sure we get the updated subscription tier in case it was changed...")
+		await Log("Billing page opened, refreshing the subscription tier");
 		const orgId = await requestActiveOrgId(details.tabId);
 		const api = getStrategy().apiForRequest(details, orgId);
 		await api.getSubscriptionTier(true);
@@ -1004,7 +970,6 @@ async function onCompletedHandler(details) {
 		// Deliberately matched broadly rather than on consistency=eventual: filtering on an
 		// undocumented query param would silently kill the only trigger if claude.ai dropped it.
 		if (authoritativeInFlight.has(conversationId)) {
-			Log("Tree GET for", conversationId, "— a pass is already in flight, skipping");
 			return;
 		}
 
@@ -1139,7 +1104,6 @@ const HEARTBEAT_ALARM = { periodInMinutes: 3 };
 getAlarm('checkResetNotifications').then(existing => {
 	if (!existing) {
 		scheduleAlarm('checkResetNotifications', HEARTBEAT_ALARM);
-		Log("Created repeating checkResetNotifications alarm");
 	}
 });
 
@@ -1148,7 +1112,7 @@ for (const handler of functionsPendingUntilInitialization) {
 	handler.fn(...handler.args);
 }
 functionsPendingUntilInitialization = [];
-Log("Done initializing.")
+Log("Started, version", browser.runtime.getManifest().version);
 
 if (isElectron) {
 	// The launcher dispatches this when the window gains focus: the likeliest moment for usage spent

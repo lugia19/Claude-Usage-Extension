@@ -109,7 +109,6 @@ class TokenCounter {
 		const cacheKey = `${orgId}:${fileMetadata.file_uuid}`;
 		const cachedValue = await this.fileTokenCache.get(cacheKey);
 		if (cachedValue !== undefined) {
-			await Log(`Using cached token count for file ${fileMetadata.file_uuid}: ${cachedValue}`);
 			return cachedValue;
 		}
 
