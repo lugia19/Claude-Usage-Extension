@@ -6,7 +6,7 @@ Also check out my other extension, [[Claude QoL](https://github.com/lugia19/Clau
 
 ## Overview
 
-This extension helps you monitor how much of your Claude usage quota remains. It calculates token consumption from various sources including uploaded files, project knowledge, chat history, and AI responses.
+See how much of your Claude usage is left, and what each chat is costing you, right inside claude.ai.
 
 ## Installation
 
@@ -22,28 +22,41 @@ This extension helps you monitor how much of your Claude usage quota remains. It
 
 ## Features
 
-The extension tracks token usage from:
+### Usage limits
+- Your session (5-hour) and weekly limits as bars in the sidebar, plus per-model weekly limits and extra usage if your plan has them. The numbers come from Claude itself.
+- A marker on each bar shows how much of the period has passed, so you can tell if you're using it faster than an even pace.
+- Under the message box: your current limit, when it resets, and whether you're on track to make it to the end of the week.
+- Optional notification when your limit resets (turn it on in the settings).
 
-- **Files** - Documents uploaded to chats
-- **Projects** - Knowledge files and custom instructions
-- **Personal preferences** - Your configured settings
-- **Message history** - Full conversation context, including the results of tools Claude ran (they stay in context for later messages)
-- **System prompts** - Enabled tools (analysis, artifacts) on a per-chat basis
-- **MOST MCPs/Integrations** - There are some limitations in cases where a "Knowledge" object is returned that I can't access, such as with web search
+### Every chat
+- Length in tokens, and the maximum for the model you've picked.
+- The estimated cost of your next message, and how long the chat stays cached (messages cost much less while it is).
+- Whether Claude has compacted the chat, meaning it replaced older messages with a summary.
 
-Limitations:
-- **Web search results** - The full results are not exposed in the conversation history, so I can't track them properly
-- **Research** - Most of it happens on the backend, so I can't track it
- 
-Token calculation is handled either through Anthropic's API (if you provide your key) or via [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer).
+### Current context
+In chats where Claude runs code or works with files, a small gauge next to the model picker shows how full the context is. Click it to see:
+
+- What's taking up the space: your messages, Claude's replies, connectors, skills and Claude's own instructions.
+- How the context grew over the conversation, and where it will be compacted.
+- If it was compacted: the summary Claude is now working from, and the first message it still has word for word.
+
+Most numbers have a tooltip explaining them.
+
+## How accurate is it?
+
+- Usage limits are Claude's own numbers.
+- In chats where Claude runs code or works with files, the length is Claude's own count too.
+- In other chats, the length is an estimate. It covers messages, files, project knowledge, your preferences and Claude's built-in instructions. It can be off when web search, memory or project search is involved, because their full contents aren't visible to the extension. When that's the case, it's marked with an asterisk.
+- Costs are always estimates. Research mostly runs on Anthropic's side, so its cost can't be tracked.
+- On the free plan, Claude reports less about your limits, so they may only show up after you send a message, or not at all.
+
+Estimates use [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer), adjusted for Claude. You can also set an Anthropic API key in the settings, to count tokens through Anthropic's API instead.
 
 ## Privacy
 
-The extension fetches your organization ID from claude.ai to synchronize usage data across devices using Firebase. For full details, see the [privacy policy](PRIVACY.md).
+There's no account, no analytics and no server. The extension only talks to claude.ai (and to Anthropic's API, if you add your own API key in the settings). For full details, see the [privacy policy](PRIVACY.md).
 
 ## UI
-
-Most elements in the chat UI (Namely the length, cost, estimate, caching status) have a tooltip explaining them further.
 
 ![Claude Usage Tracker UI](https://github.com/lugia19/Claude-Usage-Extension/blob/main/ui_screenshot.png?raw=true)
 

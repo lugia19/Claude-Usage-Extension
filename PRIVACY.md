@@ -1,24 +1,25 @@
 Privacy Policy for Claude Usage Tracker
 
-Last Updated: 2025/07/17
+Last Updated: 2026/12/31
 
-Data Collection and Storage
-- This extension tracks usage statistics for claude.ai
-- We store only the following data:
-  - Amount of tokens used and number of messages sent during the last 5 hour period, and the associated reset time
-  - Your organization ID (for cross-device synchronization)
+Summary
+- The extension has no server, no analytics and no account. The developer receives no data from it.
 
-Data Usage
-- The stored data is used solely for tracking your usage across different devices.
-- We use Firebase for data synchronization
+What the extension reads
+- On claude.ai, using your existing login: your usage limits, your plan and settings, and the conversations you open (messages, files and project knowledge). It uses them to work out and display your usage, and each conversation's length and cost.
 
-Data Sharing
-- We do not share, sell, or distribute your data to any third parties
-- Data is only used within the extension for functionality purposes
+What it stores
+- Only in your browser's extension storage, on your device: usage figures and reset times, conversation lengths and costs, organization IDs, your settings for the extension, and a short technical log for troubleshooting.
+- The content of your conversations is not stored.
+- Uninstalling the extension deletes all of it.
 
-Data Security
-- All data is stored securely using Firebase
-- Only usage data is stored, no personal information
+Where data is sent
+- claude.ai: the extension asks it for the information above.
+- Anthropic's API (api.anthropic.com): only if you enter your own API key in the settings. The text and files being counted are then sent there, with your key, to count their tokens. The key is stored in your browser.
+- Nowhere else. Your data is not shared or sold.
 
-User Rights
+Previous versions
+- Older versions synchronized usage figures between devices through Firebase. That was removed, and the extension no longer connects to it.
+
+Questions
 - You can contact lugia19@lugia19.com for any privacy-related questions
