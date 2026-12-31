@@ -1079,13 +1079,12 @@ const CONVERSATION_CACHE_TTL = 60 * 60 * 1000; // 60 minutes
 // How long requestData shows it as is (`freshUntil`). Nothing here hears about messages sent from
 // another device, so reopening a chat after this recomputes it.
 const CONVERSATION_FRESH_MS = 5 * 60 * 1000; // 5 minutes
-// The same for an upgraded chat's estimate (its session couldn't be read): shorter, so the next load
-// tries the session again.
-const ESTIMATE_FRESH_MS = 2 * 60 * 1000; // 2 minutes
-
+// An upgraded chat's estimate is never shown again: the next load asks the session again. Reading it can
+// fail for as little as the page being reloaded meanwhile. (An older branch, which the session can't answer
+// for, is recomputed on each load too: rare enough not to tell the two apart.)
 function cacheConversation(conversationId, conversationData) {
 	const estimated = conversationData.workspaceUpgraded && !conversationData.sessionContext;
-	const freshUntil = Date.now() + (estimated ? ESTIMATE_FRESH_MS : CONVERSATION_FRESH_MS);
+	const freshUntil = estimated ? 0 : Date.now() + CONVERSATION_FRESH_MS;
 	return conversationCache.set(conversationId, { ...conversationData.toJSON(), freshUntil }, CONVERSATION_CACHE_TTL);
 }
 const branchSwitchTimers = new Map(); // conversationId → timeoutId (debounce)

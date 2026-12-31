@@ -425,6 +425,32 @@ export class UsageData {
 	}
 }
 
+// How the message tree shows that a chat was compacted, for a message and the one before it:
+//   'summary'  before claude.ai's merge: the summary, on the last message it replaced
+//   'divider'  since: an empty reply on top of the reply of the turn the compaction ran before
+//   'command'  the same after a typed /compact, which has no reply: right under the command
+// Null for any other message. (A turn refused as "too long" is an empty reply too, under the message.)
+export function compactionMarker(message, parent) {
+	if (message?.compaction_summary?.length) return 'summary';
+	if (message?.sender !== 'assistant' || message.content?.length) return null;
+	if (parent?.sender === 'assistant') return 'divider';
+	const isCommand = /^\s*\/compact\b/.test(parent?.content?.[0]?.text ?? '');
+	return isCommand && message.stop_reason !== 'user_canceled' ? 'command' : null;
+}
+
+// The event log of a workspace chat's Claude Code session, as { url, headers }.
+export function sessionEventsRequest(sessionId, orgId) {
+	return {
+		url: `https://claude.ai/v1/code/sessions/${encodeURIComponent(sessionId)}/events`,
+		headers: {
+			'anthropic-version': '2023-06-01',
+			'anthropic-beta': 'ccr-byoc-2025-07-29',
+			'anthropic-client-feature': 'ccr',
+			'x-organization-uuid': orgId,
+		},
+	};
+}
+
 export class ConversationData {
 	constructor(data = {}) {
 		this.conversationId = data.conversationId;
@@ -474,13 +500,15 @@ export class ConversationData {
 		this.lastMessageTimestamp = data.lastMessageTimestamp || null; // Timestamp of the last message in the conversation
 		this.lengthIsEstimate = data.lengthIsEstimate || false; // True if length may be inaccurate due to features
 		this.compacted = !!data.compacted; // Earlier messages were replaced by a summary; length counts from there
+		this.summaryInTree = !!data.summaryInTree; // A pre-merge compaction, whose summary the message tree carries
 		this.orgId = data.orgId || null;
 
 		// Runs on a Claude Code session (workspace-upgraded), whose context window differs from a plain
 		// chat's: see getContextWindow.
 		this.workspaceUpgraded = data.workspaceUpgraded || false;
 		// That session's own reading, taken with its context size:
-		// { model, window, compactAt }. Null when there is none.
+		// { model, window, sessionId, compactedAt, breakdown }: compactedAt only while a compaction applies,
+		// breakdown for the context panel (contextBreakdown in claude-api.js). Null when there is none.
 		this.sessionContext = data.sessionContext ?? null;
 	}
 
@@ -568,11 +596,12 @@ export class ConversationData {
 		if (modelVersionOverride === MODEL_UNKNOWN) return null;
 		const modelVersion = modelVersionOverride || this.modelVersion;
 		if (!modelVersion) return null;
+		const entry = CONFIG.CONTEXT_WINDOWS?.[undated(modelVersion)];
 		const session = this.sessionContext;
 		if (this.workspaceUpgraded && session?.window && undated(session.model) === undated(modelVersion)) {
-			return { window: session.window, compactAt: session.compactAt ?? null };
+			// The compaction point was measured for the window on record: with another, it's anyone's guess.
+			return { window: session.window, compactAt: entry?.workspace[0] === session.window ? entry.workspace[1] : null };
 		}
-		const entry = CONFIG.CONTEXT_WINDOWS?.[undated(modelVersion)];
 		if (!entry) return null;
 		return this.workspaceUpgraded
 			? { window: entry.workspace[0], compactAt: entry.workspace[1] }
@@ -609,6 +638,7 @@ export class ConversationData {
 			lastMessageTimestamp: this.lastMessageTimestamp,
 			lengthIsEstimate: this.lengthIsEstimate,
 			compacted: this.compacted,
+			summaryInTree: this.summaryInTree,
 			orgId: this.orgId,
 			workspaceUpgraded: this.workspaceUpgraded,
 			sessionContext: this.sessionContext

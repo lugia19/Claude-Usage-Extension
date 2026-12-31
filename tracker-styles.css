@@ -244,3 +244,415 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 :root:has(.dframe-chrome-bar [data-testid="chat-header"] > .ut-title-band) .dframe-content-inner::before {
     translate: 0 var(--ut-title-band-extend, 0px);
 }
+
+/* A phone's one-line readouts, when they don't fit (fitPhoneLine) */
+[data-tight="1"] .ut-tight-1,
+[data-tight="2"] .ut-tight-1,
+[data-tight="2"] .ut-tight-2 {
+	display: none;
+}
+
+/* The context gauge beside the model picker (length_ui.js); it opens the context panel. */
+.ut-gauge {
+	display: inline-flex;
+	align-items: center;
+	align-self: stretch;
+	flex: none;
+	min-height: 24px;
+	padding: 0 6px;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: background-color 150ms;
+}
+
+.ut-gauge:hover,
+.ut-gauge:focus-visible {
+	background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.ut-gauge-track {
+	display: block;
+	width: 22px;
+	height: 8px;
+	border-radius: 999px;
+	overflow: hidden;
+	background-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.ut-gauge-fill {
+	display: block;
+	height: 100%;
+}
+
+/* A drawn arrow: the fonts' own (\203A) is too small to notice. */
+.ut-chevron::after {
+	content: '';
+	display: inline-block;
+	box-sizing: border-box;
+	width: 6px;
+	height: 6px;
+	border: solid currentColor;
+	border-width: 1.5px 1.5px 0 0;
+	transform: rotate(45deg);
+	transition: transform 150ms;
+}
+
+/* The context panel (context_panel.js): numbers on the left, contents on the right; one column on
+   narrow screens. The three part colors are claude.ai's own panel's, per theme. */
+.ut-context-panel {
+	--ut-messages: #257de0;
+	--ut-connectors: #f47230;
+	--ut-instructions: #00b894;
+	--ut-compaction: #f2a600;
+	--ut-surface: #fff;
+	--ut-limit: #de2929;
+	--ut-context-edge: color-mix(in srgb, currentColor 16%, transparent);
+	display: grid;
+	grid-template-columns: 22rem minmax(0, 1fr);
+	gap: 28px;
+}
+
+[data-mode="dark"] .ut-context-panel {
+	--ut-messages: #338ced;
+	--ut-connectors: #e76624;
+	--ut-instructions: #00a888;
+	--ut-compaction: #e0a012;
+	--ut-surface: #303030;
+}
+
+.ut-context-modal {
+	max-width: 64rem;
+}
+
+/* Without texts: two columns of numbers. */
+.ut-context-modal.ut-context-narrow {
+	max-width: 50rem;
+}
+
+.ut-context-narrow .ut-context-panel {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Each column scrolls by itself. The padding keeps its scrollbar off the numbers. */
+.ut-context-numbers {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	max-height: min(72vh, 44rem);
+	overflow-y: auto;
+	padding-right: 8px;
+}
+
+.ut-context-total {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	column-gap: 8px;
+	margin-bottom: 10px;
+}
+
+.ut-context-figure {
+	font-size: 24px;
+	line-height: 30px;
+	font-weight: 600;
+}
+
+.ut-context-bar {
+	position: relative;
+	display: flex;
+	gap: 2px;
+	height: 8px;
+	border-radius: 4px;
+	overflow: hidden;
+	background-color: var(--cds-alpha-2, color-mix(in srgb, currentColor 12%, transparent));
+}
+
+/* Where the chat gets compacted. */
+.ut-context-compact-at {
+	position: absolute;
+	inset-block: 0;
+	width: 2px;
+	background-color: var(--ut-limit);
+}
+
+.ut-context-segment {
+	min-width: 2px;
+}
+
+.ut-context-messages { background-color: var(--ut-messages); }
+.ut-context-connectors { background-color: var(--ut-connectors); }
+.ut-context-instructions { background-color: var(--ut-instructions); }
+
+.ut-context-part > summary {
+	display: grid;
+	grid-template-columns: 10px 1fr auto 2.6em 10px;
+	align-items: center;
+	gap: 10px;
+	padding: 2px 0;
+	list-style: none;
+}
+
+.ut-context-part > summary::-webkit-details-marker {
+	display: none;
+}
+
+.ut-context-part > summary.ut-chevron {
+	cursor: pointer;
+}
+
+.ut-context-part[open] > summary::after,
+.ut-open > .ut-context-heading::after {
+	transform: rotate(135deg);
+}
+
+.ut-context-bar + .ut-context-part {
+	margin-top: 10px;
+}
+
+.ut-context-rows {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 2px 10px;
+}
+
+.ut-context-part > .ut-context-rows {
+	padding: 2px calc(2.6em + 30px) 8px 20px;
+}
+
+.ut-context-swatch {
+	width: 10px;
+	height: 10px;
+	border-radius: 2px;
+}
+
+.ut-context-number {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.ut-context-chart svg {
+	display: block;
+	width: 100%;
+	touch-action: pan-y;
+	cursor: crosshair;
+}
+
+.ut-context-axis {
+	font-size: 11px;
+	fill: currentColor;
+	opacity: 0.65;
+}
+
+.ut-context-grid,
+.ut-context-crosshair {
+	stroke: currentColor;
+	stroke-width: 1;
+}
+
+.ut-context-grid {
+	opacity: 0.15;
+}
+
+.ut-context-crosshair {
+	opacity: 0.4;
+}
+
+/* Where the chat gets compacted. */
+.ut-context-limit {
+	stroke: var(--ut-limit);
+	stroke-width: 1.5;
+	stroke-dasharray: 6 4;
+}
+
+/* Where it was. */
+.ut-context-compaction {
+	fill: var(--ut-compaction);
+	stroke: var(--ut-surface);
+	stroke-width: 1.5;
+}
+
+.ut-context-chart-footer {
+	display: flex;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0 12px;
+	margin-top: 4px;
+	font-size: 12px;
+}
+
+.ut-context-chart-key {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.ut-context-compaction-key {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background-color: var(--ut-compaction);
+}
+
+.ut-context-line {
+	fill: none;
+	stroke: var(--ut-messages);
+	stroke-width: 2;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.ut-context-estimated {
+	stroke-dasharray: 2 5;
+}
+
+.ut-context-area {
+	fill: var(--ut-messages);
+	opacity: 0.1;
+}
+
+.ut-context-dot {
+	fill: var(--ut-messages);
+}
+
+.ut-context-readout {
+	font-variant-numeric: tabular-nums;
+}
+
+/* Fixed height, so neither loading nor swapping which text is open moves anything else. */
+.ut-context-contents {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	height: min(66vh, 31rem);
+}
+
+.ut-context-compaction-heading {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	flex-wrap: wrap;
+	column-gap: 12px;
+}
+
+/* The track is what the messages took up before, the fill what's left of it. */
+.ut-context-shrink-bar {
+	height: 8px;
+	border-radius: 4px;
+	overflow: hidden;
+	background-color: color-mix(in srgb, var(--ut-messages) 28%, transparent);
+}
+
+.ut-context-shrink-bar > div {
+	height: 100%;
+	min-width: 3px;
+}
+
+/* One card, the texts one after the other as in Claude's context. */
+.ut-context-texts {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	border: 1px solid var(--ut-context-edge);
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.ut-context-text {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	min-height: 0;
+}
+
+.ut-context-text + .ut-context-text {
+	border-top: 1px solid var(--ut-context-edge);
+}
+
+.ut-context-text.ut-open {
+	flex: 1;
+}
+
+.ut-context-heading {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 8px 14px 6px;
+	font-size: 12px;
+	font-weight: 500;
+	text-align: start;
+	cursor: pointer;
+}
+
+.ut-open > .ut-context-heading {
+	cursor: default;
+}
+
+.ut-context-body {
+	min-height: 0;
+	padding: 0 14px 12px;
+	font-size: 13px;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.ut-open .ut-context-body {
+	overflow-y: auto;
+}
+
+/* The closed one: its first lines, fading out if there's more. */
+.ut-context-text:not(.ut-open) .ut-context-body {
+	max-height: 5.5em;
+	overflow: hidden;
+	cursor: pointer;
+}
+
+.ut-context-body.ut-cut {
+	mask-image: linear-gradient(#000 40%, transparent);
+}
+
+.ut-context-title {
+	font-weight: 600;
+}
+
+.ut-context-tag {
+	opacity: 0.5;
+}
+
+.ut-context-kept-claude {
+	font-family: var(--font-claude-response, Georgia, serif);
+	font-size: 14px;
+}
+
+.ut-context-kept-user {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.ut-context-kept-user > div {
+	max-width: 85%;
+	padding: 6px 12px;
+	border-radius: 10px;
+	background-color: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+@media (max-width: 767px) {
+	.ut-context-panel,
+	.ut-context-narrow .ut-context-panel {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.ut-context-numbers {
+		max-height: none;
+		padding-right: 0;
+	}
+
+	.ut-context-contents {
+		height: auto;
+	}
+
+	.ut-open .ut-context-body {
+		max-height: 55vh;
+	}
+}
