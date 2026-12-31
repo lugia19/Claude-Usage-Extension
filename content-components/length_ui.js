@@ -293,7 +293,7 @@ class LengthUI {
 		length.innerHTML = `${lengthLabel}: <span style="color: ${lengthColor}">${fmtNum(conversationData.length)}</span> ${localize('common.unit_tokens')}`;
 
 		// Shown only on a compacted chat: the length restarted at the summary.
-		compacted.innerHTML = conversationData.compacted ? localize('length.compacted') : '';
+		compacted.innerHTML = conversationData.compacted ? `<span style="color: ${RED_WARNING}">${localize('length.compacted')}</span>` : '';
 
 		// Update length tooltip based on estimate status
 		let baseTooltip = localize('length.tooltip_length');
