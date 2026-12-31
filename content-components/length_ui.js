@@ -659,8 +659,9 @@ class LengthUI {
 		const newConversation = getCurrentConversationId();
 		const isHomePage = newConversation === null;
 
-		if (this.state.conversationData?.conversationId != newConversation && !isHomePage
-			&& this.state.requestedConversationId !== newConversation) {
+		// Asked once per page load and conversation, even if figures for it have already arrived: they can be
+		// the answer to the previous page's request, cut short by the reload (an estimate, then).
+		if (!isHomePage && this.state.requestedConversationId !== newConversation) {
 			// Guard against re-sending every animation frame while the reply is in flight (a slow
 			// transport — e.g. the Brave content-script proxy — would otherwise cause a request storm).
 			this.state.requestedConversationId = newConversation;
@@ -668,10 +669,12 @@ class LengthUI {
 				type: 'requestData',
 				conversationId: newConversation
 			});
-			this.state.conversationData = null;
-			// Clear old data to avoid showing wrong info
-			this.renderCostAndLength();
-			this.renderEstimate();
+			if (this.state.conversationData?.conversationId !== newConversation) {
+				// Clear old data to avoid showing wrong info
+				this.state.conversationData = null;
+				this.renderCostAndLength();
+				this.renderEstimate();
+			}
 		}
 
 		// Forget the in-flight guard on the home page, or coming back to the same conversation never
