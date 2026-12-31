@@ -111,11 +111,6 @@ const PROFILE_TOKENS_TTL = 5 * 60 * 1000;
 const CONTEXT_USAGE_TIMEOUT_MS = 10000;
 const CONTEXT_USAGE_POLL_MS = 250;
 
-// A session counts as compacted when its messages take up less than this share of our estimate for
-// them, and at least this many tokens less. Our estimate normally runs low (it can't see thinking).
-const COMPACTED_MAX_RATIO = 0.8;
-const COMPACTED_MIN_DROP = 5000;
-
 // Each workspace-upgraded chat's Claude Code session (cse_...), as the page's timeline names it: no
 // endpoint the background can call does. Kept so later loads don't wait for the timeline.
 const workspaceSessions = new StoredMap("workspaceSessions");
@@ -1049,8 +1044,7 @@ class ConversationAPI {
 
 		const { currentTrunk, compactionIdx, turnIdx, outputIdx, now, next } = cachingInfo;
 		const conversationIsCached = now.conversationIsCached;
-		// For the length's indicator. A session's real size can also reveal a compaction the branch
-		// doesn't show (below).
+		// For the length's indicator. A session can also report a compaction the branch doesn't show (below).
 		let compacted = compactionIdx >= 0;
 
 		// Initialize token counting. Two cache flags walk the trunk in parallel: `now` prices this
@@ -1288,10 +1282,8 @@ class ConversationAPI {
 			await Log(`Context of ${this.conversationId} from its session: ${context} tokens (estimated ${Math.round(lengthTokens)})`);
 			// The marker can sit on another branch: going back to a message the compaction kept word for word
 			// leaves the session compacted (going back further undoes it, and the tree can't tell which
-			// happened). So a session holding far less than the messages shown was compacted too.
-			const estimatedMessageTokens = lengthTokens - systemPromptTokens;
-			if (messageTokens > 0 && messageTokens < estimatedMessageTokens * COMPACTED_MAX_RATIO &&
-				estimatedMessageTokens - messageTokens >= COMPACTED_MIN_DROP) compacted = true;
+			// happened). The session's answer can: lastCompactedAt is there only while a compaction applies.
+			if (real.lastCompactedAt) compacted = true;
 			lengthTokens = context;
 			// Everything in use but the messages: prompt, tools (MCP included), skills, memory.
 			systemPromptTokens = usedCategories.reduce((sum, c) => sum + c.tokens, 0) - messageTokens;
