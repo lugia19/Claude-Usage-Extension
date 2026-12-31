@@ -245,11 +245,56 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
     translate: 0 var(--ut-title-band-extend, 0px);
 }
 
-/* The length when it opens the context panel (length_ui.js). The hover background reaches past the text
-   without taking up room: the title line is measured by its text. */
+/* A phone's one-line readouts, when they don't fit (fitPhoneLine) */
+[data-tight="1"] .ut-tight-1,
+[data-tight="2"] .ut-tight-1,
+[data-tight="2"] .ut-tight-2 {
+	display: none;
+}
+
+/* What opens the context panel (length_ui.js): the length, and the "Compacted" label. 16px tall in all, the
+   title line's own height: the header clips anything taller. */
 .ut-length-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	box-sizing: border-box;
+	height: 16px;
+	line-height: 14px;
+	vertical-align: top;
+	padding: 0 7px 0 4px;
+	border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+	border-radius: 999px;
+	-webkit-app-region: no-drag;
+}
+
+.ut-label-button {
 	border-radius: 4px;
 	-webkit-app-region: no-drag;
+}
+
+.ut-length-button:hover,
+.ut-length-button:focus-visible,
+.ut-label-button:hover,
+.ut-label-button:focus-visible {
+	background-color: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.ut-gauge {
+	width: 11px;
+	height: 11px;
+	flex: none;
+	transform: rotate(-90deg);
+}
+
+.ut-gauge circle {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.5;
+}
+
+.ut-gauge circle:first-child {
+	opacity: 0.25;
 }
 
 /* A drawn arrow: the fonts' own (\203A) is too small to notice. */
@@ -263,22 +308,6 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	border-width: 1.5px 1.5px 0 0;
 	transform: rotate(45deg);
 	transition: transform 150ms;
-}
-
-.ut-length-arrow {
-	position: relative;
-}
-
-.ut-length-arrow::after {
-	position: absolute;
-	right: 2px;
-	top: calc(50% - 3px);
-}
-
-.ut-length-button:hover,
-.ut-length-button:focus-visible {
-	background-color: color-mix(in srgb, currentColor 14%, transparent);
-	box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 14%, transparent);
 }
 
 /* The context panel (context_panel.js): numbers on the left, contents on the right; one column on

@@ -262,8 +262,20 @@ async function applyLocale() {
 	await browser.storage.local.set({ lastLang: currentLocale() });
 }
 
+// Makes a phone's one-line readout fit: its words go, never its numbers. In `line`, .ut-tight-1 is dropped
+// first, then .ut-tight-2 (tracker-styles.css). How long the words are depends on the language.
+function fitPhoneLine(line) {
+	const key = line && `${line.clientWidth}|${line.textContent}`; // which includes what's dropped
+	if (!line || line.dataset.fitted === key) return;
+	for (const tightness of [0, 1, 2]) {
+		line.dataset.tight = tightness;
+		if (line.scrollWidth <= line.clientWidth) break;
+	}
+	line.dataset.fitted = key;
+}
+
 function getResetTimeHTML(timeInfo) {
-	const prefix = localize('reset.prefix');
+	const prefix = `<span class="ut-tight-1">${localize('reset.prefix')}</span>`;
 
 	if (!timeInfo || !timeInfo.timestamp || timeInfo.expired) {
 		return `${prefix} <span>${localize('reset.not_set')}</span>`;

@@ -119,18 +119,20 @@ class LengthUI {
 		const length = document.createElement('span');
 		const max = document.createElement('span');
 		const compacted = document.createElement('span');
-		// The length opens the context panel, when there's one (see renderLengthButton).
+		// The length and the "Compacted" label open the context panel, when there's one (see renderPanelButtons).
 		const openPanel = () => {
 			const { conversationData, currentModelVersion } = this.state;
 			// With the window this line shows as "Max".
 			if (hasContextPanel(conversationData)) showContextPanel(conversationData, conversationData.getContextWindow(currentModelVersion));
 		};
-		length.addEventListener('click', openPanel);
-		length.addEventListener('keydown', (e) => {
-			if (e.key !== 'Enter' && e.key !== ' ') return;
-			e.preventDefault();
-			openPanel();
-		});
+		for (const element of [length, compacted]) {
+			element.addEventListener('click', openPanel);
+			element.addEventListener('keydown', (e) => {
+				if (e.key !== 'Enter' && e.key !== ' ') return;
+				e.preventDefault();
+				openPanel();
+			});
+		}
 		const cost = document.createElement('span');
 		const cached = document.createElement('span');
 
@@ -212,7 +214,8 @@ class LengthUI {
 		// before it - two elements both mounted as "last child" would swap places every tick.
 		mountToAnchor(claim, { parent: anchor.parent, referenceNode: null, styles: { paddingLeft: anchor.styles.paddingLeft } });
 		// Synced here rather than in the renderers: renderCachedTime edits the countdown in place.
-		if (claim.textContent !== container.textContent) claim.textContent = container.textContent;
+		// (With its markup: the button and its gauge take up room too.)
+		if (claim.textContent !== container.textContent) claim.innerHTML = container.innerHTML;
 		const inHeader = !anchor.strip || this.titleFitsHeader(claim);
 		this.titleMountedDetached = !inHeader;
 		return mountToAnchor(container, inHeader ? { ...anchor, referenceNode: claim } : anchor.strip);
@@ -287,6 +290,7 @@ class LengthUI {
 			max.innerHTML = '';
 			cost.innerHTML = '';
 			cached.innerHTML = '';
+			this.renderPanelButtons(false);
 			this.renderTitleContainer();
 			return;
 		}
@@ -294,11 +298,15 @@ class LengthUI {
 		// Length: red when near the context window the next message gets (isLong).
 		const lengthColor = conversationData.isLong(currentModelVersion) ? RED_WARNING : BLUE_HIGHLIGHT;
 		const lengthLabel = conversationData.lengthIsEstimate ? localize('length.label_estimate') : localize('length.label');
-		// On a phone the arrows take the unit's place: the line has no room for both.
-		const unit = isMobileLayout() && (conversationData.compacted || hasContextPanel(conversationData)) ? '' : ` ${localize('common.unit_tokens')}`;
-		length.innerHTML = `${lengthLabel}: <span style="color: ${lengthColor}">${fmtNum(conversationData.length)}</span>${unit}`;
-		this.renderLengthButton();
-
+		const contextWindow = conversationData.getContextWindow(currentModelVersion);
+		const isButton = hasContextPanel(conversationData);
+		const number = `<span style="color: ${lengthColor}">${fmtNum(conversationData.length)}</span>`;
+		// As a button, the gauge says what the number is. (An estimate keeps its label, which says so.)
+		const label = isButton && !conversationData.lengthIsEstimate ? '' : `<span class="ut-tight-1">${lengthLabel}: </span>`;
+		// On a phone the line has no room for the unit beside the rest.
+		const unit = isButton && isMobileLayout() ? '' : ` ${localize('common.unit_tokens')}`;
+		length.innerHTML = `${isButton && contextWindow ? this.gaugeHTML(conversationData.length, contextWindow) : ''}<span>${label}${number}${unit}</span>`;
+		this.renderPanelButtons(isButton);
 		this.renderCompactedLabel();
 
 		// Update length tooltip based on estimate status
@@ -313,7 +321,6 @@ class LengthUI {
 
 		// Max: that context window, for the picker's model (desktop only, see renderTitleContainer). It
 		// depends on whether the chat runs in a workspace, and only there is the compaction point known.
-		const contextWindow = conversationData.getContextWindow(currentModelVersion);
 		if (contextWindow) {
 			const tokens = fmtCompactNum(contextWindow.window);
 			max.innerHTML = `${localize('length.max')}: <span style="color: ${BLUE_HIGHLIGHT}">${tokens}</span>`;
@@ -351,7 +358,7 @@ class LengthUI {
 		if (conversationData.isCurrentlyCached(currentModelVersion, currentEffortLabel)) {
 			this.state.cachedUntilTimestamp = conversationData.conversationIsCachedUntil;
 			const timeInfo = conversationData.getTimeUntilCacheExpires();
-			cached.innerHTML = `${localize('length.cached_prefix')} <span class="ut-cached-time" style="color: ${SUCCESS_GREEN}">${localize('time.m', { m: timeInfo.minutes })}</span>`;
+			cached.innerHTML = `<span class="ut-tight-2">${localize('length.cached_prefix')} </span><span class="ut-cached-time" style="color: ${SUCCESS_GREEN}">${localize('time.m', { m: timeInfo.minutes })}</span>`;
 		} else {
 			this.state.cachedUntilTimestamp = null;
 			cached.innerHTML = '';
@@ -381,23 +388,33 @@ class LengthUI {
 		compacted.style.color = RED_WARNING;
 	}
 
-	// Makes the length a button, with an arrow, when it has a context panel to open.
-	renderLengthButton() {
-		const { length } = this.elements.titleArea;
-		const clickable = hasContextPanel(this.state.conversationData);
-		length.classList.toggle('ut-length-button', clickable);
-		length.style.cursor = clickable ? 'pointer' : 'help';
-		if (clickable) {
-			const arrow = document.createElement('span');
-			arrow.className = 'ut-length-arrow ut-chevron';
-			// Drawn by CSS; the spaces hold its room, also where only the line's text is measured (the claim).
-			arrow.textContent = '\u00a0\u00a0\u00a0';
-			length.append(arrow);
-			length.setAttribute('role', 'button');
-			length.tabIndex = 0;
-		} else {
-			for (const name of ['role', 'tabindex']) length.removeAttribute(name);
+	// How full the context is, as a small ring. Its color is about the compaction (or the window's end, where
+	// that point isn't known).
+	gaugeHTML(tokens, { window, compactAt }) {
+		const used = tokens / (compactAt ?? window);
+		const color = used >= 0.95 ? RED_WARNING : used >= 0.8 ? AMBER_WARNING : BLUE_HIGHLIGHT;
+		const share = Math.min(tokens / window, 1) * 100;
+		return `<svg class="ut-gauge" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.75"></circle>` +
+			`<circle cx="6" cy="6" r="4.75" pathLength="100" stroke-dasharray="${share.toFixed(1)} 100" style="stroke: ${color}"></circle></svg>`;
+	}
+
+	// Makes the length and the "Compacted" label buttons when there's a context panel to open.
+	renderPanelButtons(isButton) {
+		const { length, compacted } = this.elements.titleArea;
+		length.classList.toggle('ut-length-button', isButton);
+		compacted.classList.toggle('ut-label-button', isButton);
+		for (const element of [length, compacted]) {
+			element.style.cursor = isButton ? 'pointer' : 'help';
+			if (isButton) {
+				element.setAttribute('role', 'button');
+				element.tabIndex = 0;
+			} else {
+				for (const name of ['role', 'tabindex']) element.removeAttribute(name);
+			}
 		}
+		const { conversationData } = this.state;
+		length.ariaLabel = isButton ? `${localize('length.label')}: ${fmtNum(conversationData.length)} ${localize('common.unit_tokens')}` : null;
+		compacted.ariaLabel = isButton ? localize('length.compacted') : null;
 	}
 
 	renderTitleContainer() {
@@ -650,6 +667,10 @@ class LengthUI {
 				}
 				this.mountTitleArea();
 				this.mountStatLine();
+				if (mobileLayout) {
+					fitPhoneLine(this.elements.titleArea.container);
+					fitPhoneLine(document.getElementById('ut-chat-stat-line'));
+				}
 			}
 
 			requestAnimationFrame(update);

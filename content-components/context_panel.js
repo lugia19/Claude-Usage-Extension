@@ -7,6 +7,7 @@
 'use strict';
 
 const CONTEXT_LOG_PAGE = 100;	// events per page, when reading a stretch of the log
+const CONTEXT_REPLY_PAGES = 5;	// how far after a compaction to look for the next reply
 const CONTEXT_KEPT_PAGES = 3;	// pages read at once when looking for the oldest kept message
 const CONTEXT_KEPT_ROUNDS = 4;	// and how many times, back from the compaction
 const CONTEXT_HISTORY_SAMPLES = 48;	// places along the log the history chart is read at
@@ -108,7 +109,8 @@ class SessionLog {
 		if (!boundary) return null;
 
 		const { pre_tokens: tokensBefore, trigger, preserved_messages: preserved } = boundary.payload.compact_metadata ?? {};
-		const summary = events.find(event => event.payload.uuid === preserved?.anchor_uuid)
+		const anchor = preserved?.anchor_uuid; // missing if nothing was kept, and some events have no uuid either
+		const summary = (anchor && events.find(event => event.payload.uuid === anchor))
 			?? events.findLast(event => eventSeq(event) > eventSeq(boundary) && event.payload.isSynthetic);
 		const [tokensAfter, oldestKept] = await Promise.all([
 			this.firstRequestAfter(eventSeq(boundary)),
@@ -124,10 +126,17 @@ class SessionLog {
 		};
 	}
 
-	// The size of the first request sent after event `seq`, or null if there's none (yet).
+	// The size of the first request sent after event `seq`: null if there's none yet, undefined if it isn't
+	// found nearby.
 	async firstRequestAfter(seq) {
-		const replies = await this.read(CONTEXT_LOG_PAGE, { before: seq + CONTEXT_LOG_PAGE, type: 'assistant' });
-		return requestTokens(replies.findLast(event => eventSeq(event) > seq && requestTokens(event) > 0)) || null;
+		const { newest } = await this.samples();
+		for (let start = seq; start < seq + CONTEXT_REPLY_PAGES * CONTEXT_LOG_PAGE; start += CONTEXT_LOG_PAGE) {
+			if (start >= newest) return null;
+			const replies = await this.read(CONTEXT_LOG_PAGE, { before: start + CONTEXT_LOG_PAGE + 1, type: 'assistant' });
+			const first = replies.findLast(event => eventSeq(event) > seq && requestTokens(event) > 0);
+			if (first) return requestTokens(first);
+		}
+		return undefined;
 	}
 
 	// The oldest message a compaction (event `boundary`) kept that has text to show, the others being tool
@@ -160,29 +169,31 @@ function treeBranch(tree) {
 	return branch.reverse();
 }
 
-// Places a time of the session's log on the current branch, as { index, exact }: the log runs through every
+// Places a time of the session's log on the current branch, as { index, turn }: the log runs through every
 // retry and abandoned branch, the chart only through this one. The turn running at that time is the last
-// message sent before it. `index` is where in the branch that message is; `exact` is false if it belongs to
-// another branch, then `index` is where that one split off.
+// message sent before it. `index` is where in the branch that message is. `turn` says which it is:
+//   'own'      the branch's own message
+//   'version'  another version of it, since edited or sent again: `index` is that of the branch's
+//   'other'    on another branch altogether: `index` is that of the last message they share
 function branchLocator(tree, branch) {
 	const branchIndex = new Map(branch.map((message, index) => [message.uuid, index]));
 	const parents = new Map(tree.chat_messages.map(message => [message.uuid, message.parent_message_uuid]));
 	const sent = tree.chat_messages.filter(message => message.sender === 'human')
 		.map(message => ({ time: Date.parse(message.created_at), uuid: message.uuid })).sort((a, b) => a.time - b.time);
 	return (time) => {
-		const turn = sent.findLast(message => message.time <= time) ?? sent[0];
-		if (branchIndex.has(turn?.uuid)) return { index: branchIndex.get(turn.uuid), exact: true };
-		// A message since edited or sent again sits in the same spot as its replacement.
-		let uuid = parents.get(turn?.uuid);
-		if (branchIndex.has(uuid)) return { index: branchIndex.get(uuid) + 1, exact: true };
+		const message = sent.findLast(candidate => candidate.time <= time) ?? sent[0];
+		if (branchIndex.has(message?.uuid)) return { index: branchIndex.get(message.uuid), turn: 'own' };
+		let uuid = parents.get(message?.uuid);
+		if (branchIndex.has(uuid)) return { index: branchIndex.get(uuid) + 1, turn: 'version' };
 		while (uuid && !branchIndex.has(uuid)) uuid = parents.get(uuid);
-		return { index: branchIndex.get(uuid) ?? 0, exact: false };
+		return { index: branchIndex.get(uuid) ?? 0, turn: 'other' };
 	};
 }
 
-// Where the branch was compacted, as positions between its messages: each kind of marker lands elsewhere.
+// Where the branch was compacted, as positions between its messages: before the message whose turn it
+// opened. Each kind of marker lands elsewhere.
 function branchCompactions(branch) {
-	const offsets = { summary: -0.5, divider: -1.5, command: -0.5 };
+	const offsets = { summary: -0.5, divider: -2.5, command: -1.5 };
 	return branch.flatMap((message, index) => {
 		const marker = compactionMarker(message, branch[index - 1]);
 		return marker ? [index + offsets[marker]] : [];
@@ -213,10 +224,13 @@ function branchHistory(measured, tree, conversationData) {
 	const branch = treeBranch(tree);
 	const locate = branchLocator(tree, branch);
 	const earlier = estimateEarlierHistory(branch, measured[0], conversationData.systemPromptTokens);
-	const byIndex = new Map(earlier.map(point => [point.index, point])); // one point per spot: its latest try
+	const byIndex = new Map(earlier.map(point => [point.index, point]));
+	// One point per spot: its latest try, of another version of the message only if there's none of its own.
 	for (const point of measured) {
-		const { index, exact } = locate(point.time);
-		if (exact && index >= earlier.length) byIndex.set(index, { ...point, index });
+		const { index, turn } = locate(point.time);
+		if (turn === 'other' || index < earlier.length) continue;
+		if (turn === 'version' && byIndex.get(index)?.turn === 'own') continue;
+		byIndex.set(index, { ...point, index, turn });
 	}
 	// The samples stop at some earlier reply: end on the present.
 	byIndex.set(branch.length, { index: branch.length, time: conversationData.lastMessageTimestamp, tokens: conversationData.length });
@@ -226,8 +240,9 @@ function branchHistory(measured, tree, conversationData) {
 	const { compactedAt } = conversationData.sessionContext;
 	if (compactedAt) {
 		// The last one's marker can be on another branch (see CLAUDE.md, Compaction).
-		const latest = locate(Date.parse(compactedAt)).index + 0.5;
-		if (!compactions.some(index => Math.abs(index - latest) <= 1)) compactions.push(latest);
+		const { index, turn } = locate(Date.parse(compactedAt));
+		const latest = turn === 'other' ? index + 0.5 : index - 0.5;
+		if (!compactions.some(position => Math.abs(position - latest) <= 1)) compactions.push(latest);
 	}
 	return { points: [...byIndex.values()].sort((a, b) => a.index - b.index), compactions };
 }
@@ -527,9 +542,10 @@ function createLastCompaction(compaction, conversationData) {
 		const time = contextTime(compaction.at);
 		heading.appendChild(contextElement(CLAUDE_CLASSES.TEXT_MUTED, localize(compaction.manual ? 'context.when_manual' : 'context.when_automatic', { time })));
 	}
-	if (compaction.tokensBefore) {
+	const { tokensBefore, tokensAfter } = compaction;
+	if (tokensBefore && tokensAfter !== undefined) {
 		const shrinkage = contextElement('');
-		shrinkage.append(...createShrinkage(compaction.tokensBefore, compaction.tokensAfter ?? conversationData.length, conversationData.systemPromptTokens));
+		shrinkage.append(...createShrinkage(tokensBefore, tokensAfter ?? conversationData.length, conversationData.systemPromptTokens));
 		if (shrinkage.children.length) parts.push(shrinkage);
 	}
 

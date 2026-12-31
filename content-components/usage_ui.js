@@ -778,7 +778,7 @@ class UsageUI {
 		const pct = primary.percentage;
 		const label = isSession ? localize('usage.session_inline') : this.usageSection.getLimitLabel(primary.key);
 		const color = warningColor(pct);
-		usageDisplay.innerHTML = `${label} <span class="ut-statline-pct" style="color: ${color}">${pct.toFixed(0)}%</span>`;
+		usageDisplay.innerHTML = `<span class="ut-tight-2">${label}</span> <span class="ut-statline-pct" style="color: ${color}">${pct.toFixed(0)}%</span>`;
 		// Peak hours shrink the session cap only, so the indicator means nothing beside a weekly bar.
 		const peak = isSession && isPeakHours();
 		peakIndicator.style.display = peak ? '' : 'none';
