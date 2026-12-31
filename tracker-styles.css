@@ -245,37 +245,41 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
     translate: 0 var(--ut-title-band-extend, 0px);
 }
 
-/* The "Compacted" label when it opens the context panel (length_ui.js) */
-/* 16px tall in all, the line's own height: the header clips anything taller. */
-.ut-compacted-button {
-	display: inline-block;
-	box-sizing: border-box;
-	height: 16px;
-	line-height: 14px;
-	vertical-align: top;
-	border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
-	border-radius: 999px;
-	padding: 0 6px;
+/* The length when it opens the context panel (length_ui.js). The hover background reaches past the text
+   without taking up room: the title line is measured by its text. */
+.ut-length-button {
+	border-radius: 4px;
 	-webkit-app-region: no-drag;
 }
 
-/* The phone's arrow: no room for the pill, but a finger-sized target around it. */
-.ut-compacted-button.ut-compacted-arrow {
-	position: relative;
-	border: none;
-	padding: 0;
-	line-height: 16px;
-}
-
-.ut-compacted-arrow::after {
+/* A drawn arrow: the fonts' own (\203A) is too small to notice. */
+.ut-chevron::after,
+.ut-context-part.ut-loaded > summary::after {
 	content: '';
-	position: absolute;
-	inset: -12px;
+	display: inline-block;
+	box-sizing: border-box;
+	width: 6px;
+	height: 6px;
+	border: solid currentColor;
+	border-width: 1.5px 1.5px 0 0;
+	transform: rotate(45deg);
+	transition: transform 150ms;
 }
 
-.ut-compacted-button:hover,
-.ut-compacted-button:focus-visible {
-	background-color: color-mix(in srgb, currentColor 15%, transparent);
+.ut-length-arrow {
+	position: relative;
+}
+
+.ut-length-arrow::after {
+	position: absolute;
+	right: 2px;
+	top: calc(50% - 3px);
+}
+
+.ut-length-button:hover,
+.ut-length-button:focus-visible {
+	background-color: color-mix(in srgb, currentColor 14%, transparent);
+	box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 14%, transparent);
 }
 
 /* The context panel (context_panel.js): numbers on the left, contents on the right; one column on
@@ -286,7 +290,7 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	--ut-instructions: #00b894;
 	--ut-context-box: color-mix(in srgb, currentColor 6%, transparent);
 	display: grid;
-	grid-template-columns: 20rem minmax(0, 1fr);
+	grid-template-columns: 22rem minmax(0, 1fr);
 	gap: 28px;
 }
 
@@ -297,13 +301,26 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 }
 
 .ut-context-modal {
-	max-width: 60rem;
+	max-width: 64rem;
 }
 
+/* Without texts: two columns of numbers. */
+.ut-context-modal.ut-context-narrow {
+	max-width: 50rem;
+}
+
+.ut-context-panel.ut-context-even {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Each column scrolls by itself. The padding keeps its scrollbar off the numbers. */
 .ut-context-numbers {
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
+	max-height: min(72vh, 44rem);
+	overflow-y: auto;
+	padding-right: 8px;
 }
 
 .ut-context-total {
@@ -337,12 +354,48 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 .ut-context-connectors { background-color: var(--ut-connectors); }
 .ut-context-instructions { background-color: var(--ut-instructions); }
 
-.ut-context-legend {
+.ut-context-part > summary {
 	display: grid;
-	grid-template-columns: 10px 1fr auto auto;
+	grid-template-columns: 10px 1fr auto 2.6em 10px;
 	align-items: center;
-	gap: 4px 10px;
+	gap: 10px;
+	padding: 2px 0;
+	list-style: none;
+}
+
+.ut-context-part > summary::-webkit-details-marker {
+	display: none;
+}
+
+.ut-context-part > summary::after {
+	content: '';
+}
+
+.ut-context-part.ut-loaded > summary {
+	cursor: pointer;
+}
+
+.ut-context-part.ut-loaded[open] > summary::after,
+.ut-open .ut-context-arrow::after {
+	transform: rotate(135deg);
+}
+
+.ut-context-bar + .ut-context-part {
 	margin-top: 10px;
+}
+
+.ut-context-rows {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 2px 10px;
+}
+
+.ut-context-part > .ut-context-rows {
+	padding: 2px calc(2.6em + 30px) 8px 20px;
+}
+
+.ut-context-note {
+	margin-top: 6px;
 }
 
 .ut-context-swatch {
@@ -411,14 +464,18 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 
 /* Fixed height, so neither loading nor swapping which text is open moves anything else. */
 .ut-context-contents {
-	height: min(60vh, 34rem);
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	height: min(72vh, 44rem);
 }
 
 .ut-context-texts {
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	height: 100%;
+	flex: 1;
+	min-height: 0;
 }
 
 .ut-context-text {
@@ -438,14 +495,8 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	cursor: pointer;
 }
 
-.ut-context-arrow {
-	font-size: 18px;
-	line-height: 1;
-	transition: transform 150ms;
-}
-
-.ut-open .ut-context-arrow {
-	transform: rotate(90deg);
+.ut-context-heading {
+	align-items: center;
 }
 
 .ut-context-body {
@@ -473,8 +524,14 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 }
 
 @media (max-width: 767px) {
-	.ut-context-panel {
+	.ut-context-panel,
+	.ut-context-panel.ut-context-even {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.ut-context-numbers {
+		max-height: none;
+		padding-right: 0;
 	}
 
 	.ut-context-contents {

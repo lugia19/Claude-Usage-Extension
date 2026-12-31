@@ -348,7 +348,6 @@ async function initContainerStrategy() {
 	isBrave = await getStorageValue('isBrave', false);
 	strategy = pick();
 	await strategy.init();
-	await Log("Container strategy:", strategy.constructor.name);
 	return strategy;
 }
 

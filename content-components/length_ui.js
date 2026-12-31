@@ -119,12 +119,12 @@ class LengthUI {
 		const length = document.createElement('span');
 		const max = document.createElement('span');
 		const compacted = document.createElement('span');
-		// Opens the context panel, when there's something to show (see renderCompactedLabel).
+		// The length opens the context panel, when there's one (see renderLengthButton).
 		const openPanel = () => {
 			if (hasContextPanel(this.state.conversationData)) showContextPanel(this.state.conversationData);
 		};
-		compacted.addEventListener('click', openPanel);
-		compacted.addEventListener('keydown', (e) => {
+		length.addEventListener('click', openPanel);
+		length.addEventListener('keydown', (e) => {
 			if (e.key !== 'Enter' && e.key !== ' ') return;
 			e.preventDefault();
 			openPanel();
@@ -292,9 +292,10 @@ class LengthUI {
 		// Length: red when near the context window the next message gets (isLong).
 		const lengthColor = conversationData.isLong(currentModelVersion) ? RED_WARNING : BLUE_HIGHLIGHT;
 		const lengthLabel = conversationData.lengthIsEstimate ? localize('length.label_estimate') : localize('length.label');
-		// On a phone the compaction's arrow takes the unit's place: the line has no room for both.
-		const unit = isMobileLayout() && conversationData.compacted ? '' : ` ${localize('common.unit_tokens')}`;
+		// On a phone the arrows take the unit's place: the line has no room for both.
+		const unit = isMobileLayout() && (conversationData.compacted || hasContextPanel(conversationData)) ? '' : ` ${localize('common.unit_tokens')}`;
 		length.innerHTML = `${lengthLabel}: <span style="color: ${lengthColor}">${fmtNum(conversationData.length)}</span>${unit}`;
+		this.renderLengthButton();
 
 		this.renderCompactedLabel();
 
@@ -304,9 +305,9 @@ class LengthUI {
 			const tokens = fmtNum(Math.round(conversationData.systemPromptTokens / 1000) * 1000);
 			baseTooltip += '\n' + localize('length.tooltip_system_prompt', { tokens });
 		}
-		this.elements.tooltips.length.updateText(conversationData.lengthIsEstimate
-			? baseTooltip + '\n\n' + localize('length.tooltip_length_note')
-			: baseTooltip);
+		if (conversationData.lengthIsEstimate) baseTooltip += '\n\n' + localize('length.tooltip_length_note');
+		if (hasContextPanel(conversationData)) baseTooltip += '\n\n' + localize('length.tooltip_length_click');
+		this.elements.tooltips.length.updateText(baseTooltip);
 
 		// Max: that context window, for the picker's model (desktop only, see renderTitleContainer). It
 		// depends on whether the chat runs in a workspace, and only there is the compaction point known.
@@ -373,23 +374,28 @@ class LengthUI {
 	// arrow after the length.
 	renderCompactedLabel() {
 		const { compacted } = this.elements.titleArea;
-		const { conversationData } = this.state;
-		const clickable = hasContextPanel(conversationData);
-		const mobile = isMobileLayout();
-		const label = mobile ? '⟲' : localize('length.compacted') + (clickable ? ' ›' : '');
-		compacted.textContent = conversationData?.compacted ? label : '';
+		const label = isMobileLayout() ? '⟲' : localize('length.compacted');
+		compacted.textContent = this.state.conversationData?.compacted ? label : '';
 		compacted.style.color = RED_WARNING;
-		compacted.classList.toggle('ut-compacted-button', clickable);
-		compacted.classList.toggle('ut-compacted-arrow', mobile);
-		compacted.style.cursor = clickable ? 'pointer' : 'help';
+	}
+
+	// Makes the length a button, with an arrow, when it has a context panel to open.
+	renderLengthButton() {
+		const { length } = this.elements.titleArea;
+		const clickable = hasContextPanel(this.state.conversationData);
+		length.classList.toggle('ut-length-button', clickable);
+		length.style.cursor = clickable ? 'pointer' : 'help';
 		if (clickable) {
-			compacted.setAttribute('role', 'button');
-			compacted.setAttribute('aria-label', localize('length.compacted'));
-			compacted.tabIndex = 0;
+			const arrow = document.createElement('span');
+			arrow.className = 'ut-length-arrow ut-chevron';
+			// Drawn by CSS; the spaces hold its room, also where only the line's text is measured (the claim).
+			arrow.textContent = '\u00a0\u00a0\u00a0';
+			length.append(arrow);
+			length.setAttribute('role', 'button');
+			length.tabIndex = 0;
 		} else {
-			for (const name of ['role', 'aria-label', 'tabindex']) compacted.removeAttribute(name);
+			for (const name of ['role', 'tabindex']) length.removeAttribute(name);
 		}
-		this.elements.tooltips.compacted.updateText(localize('length.tooltip_compacted') + (clickable ? '\n' + localize('length.tooltip_compacted_click') : ''));
 	}
 
 	renderTitleContainer() {

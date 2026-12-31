@@ -1,6 +1,6 @@
-/* The "Current Context" panel, opened from the "Compacted" label: the numbers on one side (space used,
-   its split, its history), what replaced the older messages on the other (the summary, then the oldest
-   message kept word for word, in the order Claude has them).
+/* The "Current Context" panel, opened from the length: the numbers on one side (space used and what it's
+   made of, its history, the chat's totals), what replaced the older messages of a compacted chat on the
+   other (the summary, then the oldest message kept word for word, in the order Claude has them).
 
    The texts are chat content, so they're fetched here, by the page's own content script, rather than
    through the background, and only ever shown: never stored, never logged. */
@@ -9,9 +9,9 @@
 const CONTEXT_LOG_PAGE = 100;	// events per page when looking for the oldest kept message
 const CONTEXT_LOG_MAX_PAGES = 10;	// how far back from the compaction to look for it
 const CONTEXT_HISTORY_SAMPLES = 48;	// points of the history chart, read one by one
-// What the history chart asks the log to leave out: all but the model's replies, which carry their
-// request's usage.
-const CONTEXT_HISTORY_EXCLUDES = ['user', 'system', 'stream_event', 'control_request', 'control_response', 'result', 'rate_limit_event', 'autocompact_state'];
+const CONTEXT_TOP_CONNECTORS = 5;	// connectors listed by name, the rest summed up
+// The event types in a session's log. It can only be asked to leave types out, not for a single one.
+const CONTEXT_LOG_TYPES = ['user', 'assistant', 'system', 'stream_event', 'control_request', 'control_response', 'result', 'rate_limit_event', 'autocompact_state'];
 
 // ========== DATA ==========
 
@@ -48,11 +48,11 @@ class SessionLog {
 		};
 	}
 
-	// Newest first, starting right before sequence number `before`.
-	async read(limit, before = null, exclude = []) {
+	// Newest first, starting right before sequence number `before`, of one type of event or all.
+	async read(limit, before = null, type = null) {
 		const query = new URLSearchParams({ limit, sort_order: 'desc' });
 		if (before) query.set('cursor', before);
-		for (const type of exclude) query.append('exclude_types', type);
+		if (type) for (const other of CONTEXT_LOG_TYPES) if (other !== type) query.append('exclude_types', other);
 		return (await fetchPageJson(`${this.url}?${query}`, this.headers)).data ?? [];
 	}
 
@@ -108,13 +108,51 @@ class SessionLog {
 		return oldest;
 	}
 
+	// What the context is made of, from Claude Code's latest get_context_usage answer, as named parts in
+	// tokens. Of its per-message figures only the texts are used: it sizes images by the length of their
+	// base64, ~15x too much, so tool results can come out larger than the whole context (2026-12-31).
+	async details() {
+		const answer = (await this.read(10, null, 'control_response'))
+			.map(event => event.payload.response?.response).find(response => Number.isFinite(response?.totalTokens));
+		if (!answer) return null;
+		const category = name => answer.categories?.find(part => part.name === name && part.kind === 'used')?.tokens ?? 0;
+		const connectors = new Map();
+		for (const tool of answer.mcpTools ?? []) {
+			if (tool.isLoaded) connectors.set(tool.serverName, (connectors.get(tool.serverName) ?? 0) + tool.tokens);
+		}
+		return {
+			user: answer.messageBreakdown?.userMessageTokens ?? 0,
+			claude: answer.messageBreakdown?.assistantMessageTokens ?? 0,
+			connectors: [...connectors].map(([name, tokens]) => ({ name: name.replaceAll('_', ' '), tokens })).sort((a, b) => b.tokens - a.tokens),
+			connectorInstructions: category('MCP server instructions'),
+			skills: category('Skills'),
+			builtInTools: category('System tools'),
+		};
+	}
+
+	// The session's running totals, retries and abandoned branches included: every turn's result repeats
+	// them, per model.
+	async totals() {
+		const [event] = await this.read(1, null, 'result');
+		const models = Object.values(event?.payload.modelUsage ?? {});
+		if (!models.length) return null;
+		const sum = key => models.reduce((total, model) => total + (model[key] ?? 0), 0);
+		const cached = sum('cacheReadInputTokens');
+		return {
+			cost: sum('costUSD'),
+			written: sum('outputTokens'),
+			thinking: sum('thinkingTokens'),
+			cachedShare: cached / Math.max(cached + sum('cacheCreationInputTokens') + sum('inputTokens'), 1),
+		};
+	}
+
 	// The context's size over time, as [{ time, tokens }]: replies picked evenly along the log. A sample
 	// that lands where the log has no reply nearby comes back empty and is left out.
 	async history() {
 		const newest = await this.newest();
 		const count = Math.min(CONTEXT_HISTORY_SAMPLES, newest);
 		const samples = await Promise.all(Array.from({ length: count }, (_, i) =>
-			this.read(1, Math.round(newest * (i + 1) / count) + 1, CONTEXT_HISTORY_EXCLUDES).catch(() => [])));
+			this.read(1, Math.round(newest * (i + 1) / count) + 1, 'assistant').catch(() => [])));
 		const points = new Map(); // by sequence number: neighboring samples can find the same reply
 		for (const [event] of samples) {
 			const usage = event?.payload.message?.usage;
@@ -157,12 +195,23 @@ function contextElement(className, text = '') {
 	return element;
 }
 
-// Space used, and its split. The legend carries every number, so the bar needs no labels.
-function createSpaceUsed(conversationData) {
+const contextPercent = share => {
+	const percent = new Intl.NumberFormat(currentLocale(), { style: 'percent' });
+	return share > 0 && share < 0.005 ? `<${percent.format(0.01)}` : percent.format(share);
+};
+
+// Name and number rows, for a part's details and the totals.
+function createContextRows(rows) {
+	const list = contextElement('ut-context-rows');
+	for (const [name, value] of rows) list.append(contextElement('text-text-400', name), contextElement('ut-context-number text-text-200', value));
+	return list;
+}
+
+// Space used, and what it's made of: three parts, each opening into its details once `details` (see
+// SessionLog.details) has loaded. The rows carry every number, so the bar needs no labels.
+function createSpaceUsed(conversationData, details) {
 	const section = contextElement('ut-context-section');
 	const window = conversationData.getContextWindow(null)?.window;
-	const percent = new Intl.NumberFormat(currentLocale(), { style: 'percent' });
-	const share = tokens => tokens > 0 && tokens / window < 0.005 ? `<${percent.format(0.01)}` : percent.format(tokens / window);
 
 	const total = contextElement('ut-context-total');
 	const figure = document.createElement('span');
@@ -171,31 +220,85 @@ function createSpaceUsed(conversationData) {
 	const outOf = document.createElement('span');
 	outOf.className = 'text-text-400';
 	outOf.textContent = window
-		? localize('context.of_window', { window: fmtCompactNum(window), share: share(conversationData.length) })
+		? localize('context.of_window', { window: fmtCompactNum(window), share: contextPercent(conversationData.length / window) })
 		: localize('common.unit_tokens');
 	total.append(figure, outOf);
 	section.append(contextElement(CLAUDE_CLASSES.LABEL, localize('context.space_used')), total);
 
-	const breakdown = conversationData.sessionContext?.breakdown;
+	const { breakdown, compactAt } = conversationData.sessionContext ?? {};
 	if (!breakdown || !window) return section;
-	const parts = ['messages', 'connectors', 'instructions'].map(key => ({ key, name: localize(`context.part_${key}`), tokens: breakdown[key] }));
 
 	const bar = contextElement('ut-context-bar');
-	bar.setAttribute('aria-hidden', 'true'); // the legend says the same
-	const legend = contextElement('ut-context-legend');
-	for (const { key, name, tokens } of parts) {
+	bar.setAttribute('aria-hidden', 'true'); // the rows say the same
+	section.appendChild(bar);
+	for (const key of ['messages', 'connectors', 'instructions']) {
+		const tokens = breakdown[key];
 		if (tokens > 0) {
 			const segment = contextElement(`ut-context-segment ut-context-${key}`);
 			segment.style.width = `${tokens / window * 100}%`;
 			bar.appendChild(segment);
 		}
-		legend.append(
+		const part = document.createElement('details');
+		part.className = 'ut-context-part';
+		const row = document.createElement('summary');
+		row.append(
 			contextElement(`ut-context-swatch ut-context-${key}`),
-			contextElement('text-text-200', name),
+			contextElement('text-text-200', localize(`context.part_${key}`)),
 			contextElement('ut-context-number text-text-100', fmtNum(tokens)),
-			contextElement('ut-context-number text-text-400', share(tokens)));
+			contextElement('ut-context-number text-text-400', contextPercent(tokens / window)));
+		part.appendChild(row);
+		section.appendChild(part);
+		details.then((loaded) => {
+			const rows = loaded ? contextPartRows(key, tokens, loaded) : [];
+			// Claude Code measures the pieces and the parts separately: pieces larger than their part (seen in
+			// a chat of two short messages) say nothing, so they're not shown.
+			if (!rows.length || rows.some(([, size]) => size < 0)) return;
+			part.appendChild(createContextRows(rows.filter(([, size]) => size > 0).map(([name, size]) => [name, fmtNum(size)])));
+			part.classList.add('ut-loaded');
+			part.open = key === 'messages';
+		});
 	}
-	section.append(bar, legend);
+	if (compactAt) section.appendChild(contextElement(`${CLAUDE_CLASSES.TEXT_MUTED} ut-context-note`, localize('length.tooltip_compaction', { tokens: fmtCompactNum(compactAt) })));
+	return section;
+}
+
+// What a part is made of, as [name, tokens]. Each has one row for whatever the others don't account for,
+// so the rows always add up to the part.
+function contextPartRows(key, tokens, details) {
+	if (key === 'messages') {
+		return [
+			[localize('context.from_user'), details.user],
+			[localize('context.from_claude'), details.claude],
+			[localize('context.messages_rest'), tokens - details.user - details.claude],
+		];
+	}
+	if (key === 'instructions') {
+		return [
+			[localize('context.built_in_tools'), details.builtInTools],
+			[localize('context.system_prompt'), tokens - details.builtInTools],
+		];
+	}
+	const top = details.connectors.slice(0, CONTEXT_TOP_CONNECTORS);
+	const listed = top.reduce((sum, connector) => sum + connector.tokens, 0) + details.skills + details.connectorInstructions;
+	return [
+		...top.map(connector => [connector.name, connector.tokens]),
+		[localize('context.other_connectors'), tokens - listed],
+		[localize('context.connector_instructions'), details.connectorInstructions],
+		[localize('context.skills'), details.skills],
+	];
+}
+
+function createTotals(totals) {
+	const section = contextElement('ut-context-section');
+	section.append(
+		contextElement(CLAUDE_CLASSES.LABEL, localize('context.totals')),
+		createContextRows([
+			[localize('context.total_cost'), new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: 'USD' }).format(totals.cost)],
+			[localize('context.total_written'), fmtNum(totals.written)],
+			...(totals.thinking > 0 ? [[localize('context.total_thinking'), fmtNum(totals.thinking)]] : []),
+			[localize('context.total_cached'), contextPercent(totals.cachedShare)],
+		]),
+		contextElement(`${CLAUDE_CLASSES.TEXT_MUTED} ut-context-note`, localize('context.totals_note')));
 	return section;
 }
 
@@ -290,8 +393,7 @@ function createContextTexts(texts) {
 		heading.type = 'button';
 		heading.className = `${CLAUDE_CLASSES.LABEL} ut-context-heading`;
 		const arrow = document.createElement('span');
-		arrow.className = 'ut-context-arrow';
-		arrow.textContent = '›';
+		arrow.className = 'ut-context-arrow ut-chevron';
 		heading.append(arrow, title);
 		const body = contextElement('ut-context-body text-text-100', text);
 		item.append(heading, body);
@@ -339,48 +441,55 @@ function createCompactionFacts(compaction) {
 
 // ========== PANEL ==========
 
-// Whether there's something to show for a compacted conversation: a merged-era compaction whose session
-// can't be read leaves no summary anywhere.
+// Whether there's more to show than the length itself: a session to read, or a summary in the tree.
 function hasContextPanel(conversationData) {
-	return !!(conversationData?.compacted && (conversationData.sessionContext?.compactedAt || conversationData.summaryInTree));
+	return !!(conversationData?.sessionContext?.sessionId || conversationData?.summaryInTree);
 }
 
-// The numbers the tracker already has show at once; the history and the texts fill in as they load.
-async function showContextPanel(conversationData) {
+// The numbers the tracker already has show at once; the rest fills in as it loads. A chat that wasn't
+// compacted has no texts, so its history and totals take their column.
+function showContextPanel(conversationData) {
 	const { conversationId, orgId, sessionContext } = conversationData;
 	const compactedAt = sessionContext?.compactedAt;
-	const log = compactedAt ? new SessionLog(sessionContext.sessionId, orgId) : null;
-
-	const numbers = contextElement('ut-context-numbers');
-	numbers.appendChild(createSpaceUsed(conversationData));
-	const history = contextElement('ut-context-section');
-	if (log) numbers.appendChild(history);
-	const facts = contextElement('');
-	numbers.appendChild(facts);
-	const texts = contextElement('ut-context-contents');
-	texts.appendChild(createLoadingContent(localize('shared.loading')));
-	const panel = contextElement('ut-context-panel');
-	panel.append(numbers, texts);
-
-	const modal = new ClaudeModal(localize('context.title'), panel);
-	modal.modal.classList.add('ut-context-modal');
-	modal.addCancel(localize('shared.close'));
-	modal.show();
-
-	const failed = (what) => (error) => {
+	const hasTexts = !!(compactedAt || conversationData.summaryInTree);
+	const log = sessionContext?.sessionId ? new SessionLog(sessionContext.sessionId, orgId) : null;
+	const reading = (what, promise) => promise.catch((error) => {
 		Log('error', `Context panel of ${conversationId}, ${what}:`, error);
 		return null;
-	};
-	const reading = (log ? log.compaction(compactedAt) : readTreeCompaction(conversationId, orgId)).catch(failed('compaction'));
+	});
+	const loading = () => createLoadingContent(localize('shared.loading'));
 
+	const left = contextElement('ut-context-numbers');
+	const right = contextElement(hasTexts ? 'ut-context-contents' : 'ut-context-numbers');
+	const panel = contextElement(`ut-context-panel${hasTexts ? '' : ' ut-context-even'}`);
+	panel.append(left, right);
+	const activity = hasTexts ? left : right;
+
+	left.appendChild(createSpaceUsed(conversationData, log ? reading('details', log.details()) : Promise.resolve(null)));
 	if (log) {
-		history.append(contextElement(CLAUDE_CLASSES.LABEL, localize('context.over_time')), createLoadingContent(localize('shared.loading')));
-		log.history().catch(failed('history')).then((points) => {
+		const history = contextElement('ut-context-section');
+		history.append(contextElement(CLAUDE_CLASSES.LABEL, localize('context.over_time')), loading());
+		reading('history', log.history()).then((points) => {
+			// The samples stop at some earlier reply: end on the present.
+			const now = { time: conversationData.lastMessageTimestamp, tokens: conversationData.length };
+			if (now.time > points?.at(-1)?.time) points.push(now);
 			if (!points || points.length < 2) history.remove();
 			else history.lastChild.replaceWith(createHistoryChart(points, compactedAt));
 		});
+		const totals = contextElement('');
+		reading('totals', log.totals()).then((read) => { if (read) totals.replaceWith(createTotals(read)); });
+		activity.append(...hasTexts ? [totals, history] : [history, totals]);
 	}
-	const compaction = await reading;
-	if (compaction) facts.replaceWith(createCompactionFacts(compaction));
-	texts.replaceChildren(createCompactionTexts(compaction));
+	if (hasTexts) {
+		right.appendChild(loading());
+		reading('compaction', compactedAt ? log.compaction(compactedAt) : readTreeCompaction(conversationId, orgId)).then((compaction) => {
+			right.replaceChildren(...compaction ? [createCompactionFacts(compaction)] : [], createCompactionTexts(compaction));
+		});
+	}
+
+	const modal = new ClaudeModal(localize('context.title'), panel);
+	modal.modal.classList.add('ut-context-modal');
+	modal.modal.classList.toggle('ut-context-narrow', !hasTexts);
+	modal.addCancel(localize('shared.close'));
+	modal.show();
 }
