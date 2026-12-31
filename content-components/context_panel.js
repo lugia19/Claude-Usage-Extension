@@ -1,5 +1,5 @@
 /* The "Current Context" panel, opened from the length: the numbers on one side (space used and what it's
-   made of, its history, the chat's totals), what replaced the older messages of a compacted chat on the
+   made of, its history), what replaced the older messages of a compacted chat on the
    other (the summary, then the oldest message kept word for word, in the order Claude has them).
 
    The texts are chat content, so they're fetched here, by the page's own content script, rather than
@@ -28,6 +28,14 @@ async function fetchPageJson(url, headers = {}) {
 }
 
 const eventSeq = event => Number(event.sequence_num);
+
+// The context a reply's request was sent with, in tokens: 0 for an event without one, or a subagent's (its
+// context isn't the chat's).
+function requestTokens(event) {
+	const usage = event?.payload.message?.usage;
+	if (!usage || event.payload.parent_tool_use_id) return 0;
+	return (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
+}
 
 // The text blocks of a session event's message. None for tool calls and results.
 function sessionEventTexts(payload) {
@@ -83,10 +91,17 @@ class SessionLog {
 		return {
 			at,
 			tokensBefore: tokensBefore ?? null,
+			tokensAfter: await this.firstRequestAfter(eventSeq(boundary)),
 			manual: trigger === 'manual',
 			summary: summary ? sessionEventTexts(summary.payload).join('\n\n') : null, // as Claude sees it, intro and closing note included
 			oldestKept: await this.oldestKept(new Set(preserved?.all_uuids), eventSeq(boundary)),
 		};
+	}
+
+	// The size of the first request sent after event `seq`, or null if there's none (yet).
+	async firstRequestAfter(seq) {
+		const replies = await this.read(CONTEXT_LOG_PAGE, seq + CONTEXT_LOG_PAGE, 'assistant');
+		return requestTokens(replies.findLast(event => eventSeq(event) > seq && requestTokens(event) > 0)) || null;
 	}
 
 	// The oldest message a compaction kept that has text to show (the others are tool calls and results).
@@ -130,22 +145,6 @@ class SessionLog {
 		};
 	}
 
-	// The session's running totals, retries and abandoned branches included: every turn's result repeats
-	// them, per model.
-	async totals() {
-		const [event] = await this.read(1, null, 'result');
-		const models = Object.values(event?.payload.modelUsage ?? {});
-		if (!models.length) return null;
-		const sum = key => models.reduce((total, model) => total + (model[key] ?? 0), 0);
-		const cached = sum('cacheReadInputTokens');
-		return {
-			cost: sum('costUSD'),
-			written: sum('outputTokens'),
-			thinking: sum('thinkingTokens'),
-			cachedShare: cached / Math.max(cached + sum('cacheCreationInputTokens') + sum('inputTokens'), 1),
-		};
-	}
-
 	// The context's size over time, as [{ time, tokens }]: replies picked evenly along the log. A sample
 	// that lands where the log has no reply nearby comes back empty and is left out.
 	async history() {
@@ -155,9 +154,7 @@ class SessionLog {
 			this.read(1, Math.round(newest * (i + 1) / count) + 1, 'assistant').catch(() => [])));
 		const points = new Map(); // by sequence number: neighboring samples can find the same reply
 		for (const [event] of samples) {
-			const usage = event?.payload.message?.usage;
-			if (!usage || event.payload.parent_tool_use_id) continue; // a subagent's context isn't the chat's
-			const tokens = (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
+			const tokens = requestTokens(event);
 			if (tokens > 0) points.set(eventSeq(event), { time: Date.parse(event.created_at), tokens });
 		}
 		return [...points.values()].sort((a, b) => a.time - b.time);
@@ -176,6 +173,7 @@ async function readTreeCompaction(conversationId, orgId) {
 			return {
 				at: message.updated_at ?? null,
 				tokensBefore: null,
+				tokensAfter: null,
 				manual: false,
 				summary: textOf(message.compaction_summary),
 				oldestKept: next && { text: textOf(next.content), fromUser: next.sender === 'human' },
@@ -200,7 +198,7 @@ const contextPercent = share => {
 	return share > 0 && share < 0.005 ? `<${percent.format(0.01)}` : percent.format(share);
 };
 
-// Name and number rows, for a part's details and the totals.
+// Name and number rows: a part's details.
 function createContextRows(rows) {
 	const list = contextElement('ut-context-rows');
 	for (const [name, value] of rows) list.append(contextElement('text-text-400', name), contextElement('ut-context-number text-text-200', value));
@@ -288,20 +286,6 @@ function contextPartRows(key, tokens, details) {
 	];
 }
 
-function createTotals(totals) {
-	const section = contextElement('ut-context-section');
-	section.append(
-		contextElement(CLAUDE_CLASSES.LABEL, localize('context.totals')),
-		createContextRows([
-			[localize('context.total_cost'), new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: 'USD' }).format(totals.cost)],
-			[localize('context.total_written'), fmtNum(totals.written)],
-			...(totals.thinking > 0 ? [[localize('context.total_thinking'), fmtNum(totals.thinking)]] : []),
-			[localize('context.total_cached'), contextPercent(totals.cachedShare)],
-		]),
-		contextElement(`${CLAUDE_CLASSES.TEXT_MUTED} ut-context-note`, localize('context.totals_note')));
-	return section;
-}
-
 const svgElement = (name, attributes = {}, text = '') => {
 	const element = document.createElementNS('http://www.w3.org/2000/svg', name);
 	for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
@@ -383,19 +367,40 @@ function createHistoryChart(points, compactedAt) {
 
 // ========== TEXTS ==========
 
-// The summary and the oldest kept message, one of them open (it scrolls), the other cut to its first
-// lines. Clicking the cut one swaps them.
+// The summary, as Claude has it. Only its looks are touched: section titles stand out, tags step back.
+function createSummaryText(text) {
+	const body = contextElement('ut-context-summary text-text-200');
+	for (const line of text.split('\n')) {
+		const row = document.createElement('span');
+		row.textContent = `${line}\n`;
+		if (/^\d+\. .*:$/.test(line)) row.className = 'ut-context-title text-text-100';
+		else if (/^<\/?[a-z-]+>/.test(line)) row.className = 'ut-context-tag';
+		body.appendChild(row);
+	}
+	return body;
+}
+
+// The oldest kept message, looking like it does in the chat.
+function createKeptText({ text, fromUser }) {
+	const body = contextElement(fromUser ? 'ut-context-kept-user' : 'ut-context-kept-claude');
+	body.appendChild(contextElement('text-text-100', text));
+	return body;
+}
+
+// The summary and the oldest kept message as one card, in the order Claude has them. One is open (it
+// scrolls), the other cut to its first lines. Clicking the cut one swaps them.
 function createContextTexts(texts) {
 	const container = contextElement('ut-context-texts');
-	const items = texts.map(({ title, text }) => {
+	const items = texts.map(({ title, content }) => {
 		const item = contextElement('ut-context-text');
 		const heading = document.createElement('button');
 		heading.type = 'button';
-		heading.className = `${CLAUDE_CLASSES.LABEL} ut-context-heading`;
+		heading.className = 'ut-context-heading text-text-300';
 		const arrow = document.createElement('span');
 		arrow.className = 'ut-context-arrow ut-chevron';
-		heading.append(arrow, title);
-		const body = contextElement('ut-context-body text-text-100', text);
+		heading.append(title, arrow);
+		const body = contextElement('ut-context-body');
+		body.appendChild(content);
 		item.append(heading, body);
 		return { item, heading, body };
 	});
@@ -419,24 +424,51 @@ function createContextTexts(texts) {
 	return container;
 }
 
-function createCompactionTexts(compaction) {
-	const texts = [];
-	if (compaction?.summary) texts.push({ title: localize('context.summary'), text: compaction.summary });
-	if (compaction?.oldestKept?.text) {
-		texts.push({ title: localize(compaction.oldestKept.fromUser ? 'context.kept_from_user' : 'context.kept_from_claude'), text: compaction.oldestKept.text });
-	}
-	return texts.length ? createContextTexts(texts) : contextElement('text-text-400', localize('context.failed'));
+// How far the messages shrank. `fixed` is the rest of the context (prompt, tools), which a compaction
+// doesn't touch: left in, it would hide most of the difference. It's today's figure, hence rounded numbers.
+function createShrinkage(before, after, fixed) {
+	const from = before - fixed;
+	const to = after - fixed;
+	if (!(to > 0 && from > to)) return null;
+	const section = contextElement('ut-context-shrinkage');
+	const figures = contextElement('ut-context-total');
+	const amount = document.createElement('span');
+	amount.className = 'ut-context-figure text-text-100';
+	amount.textContent = `${fmtCompactNum(from)} \u2192 ${fmtCompactNum(to)}`;
+	const unit = document.createElement('span');
+	unit.className = 'text-text-400';
+	const change = new Intl.NumberFormat(currentLocale(), { style: 'percent' }).format(to / from - 1);
+	unit.textContent = `${localize('context.tokens_of_messages')} (${change})`;
+	figures.append(amount, unit);
+	const bar = contextElement('ut-context-shrink-bar');
+	const left = contextElement('ut-context-messages');
+	left.style.width = `${to / from * 100}%`;
+	bar.appendChild(left);
+	section.append(figures, bar);
+	return section;
 }
 
-// When it was compacted, and from what size.
-function createCompactionFacts(compaction) {
-	const facts = [];
+function createLastCompaction(compaction, conversationData) {
+	const heading = contextElement('ut-context-compaction-heading');
+	heading.appendChild(contextElement(CLAUDE_CLASSES.LABEL, localize('context.last_compaction')));
+	const parts = [heading];
+	if (!compaction) return [...parts, contextElement('text-text-400', localize('context.failed'))];
+
 	if (compaction.at) {
 		const time = new Date(compaction.at).toLocaleString(currentLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-		facts.push(localize(compaction.manual ? 'context.compacted_manually' : 'context.compacted', { time }));
+		heading.appendChild(contextElement(CLAUDE_CLASSES.TEXT_MUTED, localize(compaction.manual ? 'context.when_manual' : 'context.when_automatic', { time })));
 	}
-	if (compaction.tokensBefore) facts.push(localize('context.size_before', { tokens: fmtNum(compaction.tokensBefore) }));
-	return contextElement(CLAUDE_CLASSES.TEXT_MUTED, facts.join(' '));
+	const breakdown = conversationData.sessionContext?.breakdown;
+	if (compaction.tokensBefore && breakdown) {
+		const shrinkage = createShrinkage(compaction.tokensBefore, compaction.tokensAfter ?? conversationData.length, breakdown.connectors + breakdown.instructions);
+		if (shrinkage) parts.push(shrinkage);
+	}
+
+	const texts = [];
+	if (compaction.summary) texts.push({ title: localize('context.summary'), content: createSummaryText(compaction.summary) });
+	if (compaction.oldestKept?.text) texts.push({ title: localize('context.kept'), content: createKeptText(compaction.oldestKept) });
+	parts.push(texts.length ? createContextTexts(texts) : contextElement('text-text-400', localize('context.failed')));
+	return parts;
 }
 
 // ========== PANEL ==========
@@ -447,7 +479,7 @@ function hasContextPanel(conversationData) {
 }
 
 // The numbers the tracker already has show at once; the rest fills in as it loads. A chat that wasn't
-// compacted has no texts, so its history and totals take their column.
+// compacted has no texts, so its history takes their column.
 function showContextPanel(conversationData) {
 	const { conversationId, orgId, sessionContext } = conversationData;
 	const compactedAt = sessionContext?.compactedAt;
@@ -463,11 +495,11 @@ function showContextPanel(conversationData) {
 	const right = contextElement(hasTexts ? 'ut-context-contents' : 'ut-context-numbers');
 	const panel = contextElement(`ut-context-panel${hasTexts ? '' : ' ut-context-even'}`);
 	panel.append(left, right);
-	const activity = hasTexts ? left : right;
 
 	left.appendChild(createSpaceUsed(conversationData, log ? reading('details', log.details()) : Promise.resolve(null)));
 	if (log) {
 		const history = contextElement('ut-context-section');
+		(hasTexts ? left : right).appendChild(history);
 		history.append(contextElement(CLAUDE_CLASSES.LABEL, localize('context.over_time')), loading());
 		reading('history', log.history()).then((points) => {
 			// The samples stop at some earlier reply: end on the present.
@@ -476,14 +508,11 @@ function showContextPanel(conversationData) {
 			if (!points || points.length < 2) history.remove();
 			else history.lastChild.replaceWith(createHistoryChart(points, compactedAt));
 		});
-		const totals = contextElement('');
-		reading('totals', log.totals()).then((read) => { if (read) totals.replaceWith(createTotals(read)); });
-		activity.append(...hasTexts ? [totals, history] : [history, totals]);
 	}
 	if (hasTexts) {
 		right.appendChild(loading());
 		reading('compaction', compactedAt ? log.compaction(compactedAt) : readTreeCompaction(conversationId, orgId)).then((compaction) => {
-			right.replaceChildren(...compaction ? [createCompactionFacts(compaction)] : [], createCompactionTexts(compaction));
+			right.replaceChildren(...createLastCompaction(compaction, conversationData));
 		});
 	}
 

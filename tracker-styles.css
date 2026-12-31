@@ -288,7 +288,7 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	--ut-messages: #257de0;
 	--ut-connectors: #f47230;
 	--ut-instructions: #00b894;
-	--ut-context-box: color-mix(in srgb, currentColor 6%, transparent);
+	--ut-context-edge: color-mix(in srgb, currentColor 16%, transparent);
 	display: grid;
 	grid-template-columns: 22rem minmax(0, 1fr);
 	gap: 28px;
@@ -375,8 +375,7 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	cursor: pointer;
 }
 
-.ut-context-part.ut-loaded[open] > summary::after,
-.ut-open .ut-context-arrow::after {
+.ut-context-part.ut-loaded[open] > summary::after {
 	transform: rotate(135deg);
 }
 
@@ -467,21 +466,50 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	height: min(72vh, 44rem);
+	height: min(66vh, 31rem);
 }
 
+.ut-context-compaction-heading {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	flex-wrap: wrap;
+	column-gap: 12px;
+}
+
+/* The track is what the messages took up before, the fill what's left of it. */
+.ut-context-shrink-bar {
+	height: 8px;
+	border-radius: 4px;
+	overflow: hidden;
+	background-color: color-mix(in srgb, var(--ut-messages) 28%, transparent);
+}
+
+.ut-context-shrink-bar > div {
+	height: 100%;
+	min-width: 3px;
+}
+
+/* One card, the texts one after the other as in Claude's context. */
 .ut-context-texts {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
 	flex: 1;
 	min-height: 0;
+	border: 1px solid var(--ut-context-edge);
+	border-radius: 10px;
+	overflow: hidden;
 }
 
 .ut-context-text {
 	display: flex;
 	flex-direction: column;
+	flex-shrink: 0;
 	min-height: 0;
+}
+
+.ut-context-text + .ut-context-text {
+	border-top: 1px solid var(--ut-context-edge);
 }
 
 .ut-context-text.ut-open {
@@ -490,20 +518,28 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 
 .ut-context-heading {
 	display: flex;
-	gap: 6px;
+	justify-content: space-between;
+	align-items: center;
+	padding: 8px 14px 6px;
+	font-size: 12px;
+	font-weight: 500;
 	text-align: start;
 	cursor: pointer;
 }
 
-.ut-context-heading {
-	align-items: center;
+.ut-open > .ut-context-heading {
+	cursor: default;
+}
+
+.ut-open .ut-context-arrow::after {
+	transform: rotate(135deg);
 }
 
 .ut-context-body {
 	min-height: 0;
-	padding: 10px 14px;
-	border-radius: 8px;
-	background-color: var(--ut-context-box);
+	padding: 0 14px 12px;
+	font-size: 13px;
+	line-height: 1.5;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
@@ -514,13 +550,38 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 
 /* The closed one: its first lines, fading out if there's more. */
 .ut-context-text:not(.ut-open) .ut-context-body {
-	max-height: 6.5em;
+	max-height: 5.5em;
 	overflow: hidden;
 	cursor: pointer;
 }
 
 .ut-context-body.ut-cut {
 	mask-image: linear-gradient(#000 40%, transparent);
+}
+
+.ut-context-title {
+	font-weight: 600;
+}
+
+.ut-context-tag {
+	opacity: 0.5;
+}
+
+.ut-context-kept-claude {
+	font-family: var(--font-claude-response, Georgia, serif);
+	font-size: 14px;
+}
+
+.ut-context-kept-user {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.ut-context-kept-user > div {
+	max-width: 85%;
+	padding: 6px 12px;
+	border-radius: 10px;
+	background-color: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 @media (max-width: 767px) {
