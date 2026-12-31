@@ -1,3 +1,1 @@
-Fixed the length being far too high (up to double) in chats Claude moved into a workspace (to run code or work with files): it now shows Claude's own count when you open the chat too, not just after a reply, and that count works on Firefox again
-"Compactions: 2" is now just "Compacted", in red, and also shows for compacted chats it used to miss
-Reopening a chat you continued on another device no longer shows its old length and cost for up to an hour
+Fixed "Compacted" sometimes showing on chats that were never compacted, mostly ones with files: it now comes from Claude itself
