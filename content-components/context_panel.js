@@ -209,7 +209,7 @@ function createContextRows(rows) {
 // SessionLog.details) has loaded. The rows carry every number, so the bar needs no labels.
 function createSpaceUsed(conversationData, details) {
 	const section = contextElement('ut-context-section');
-	const window = conversationData.getContextWindow(null)?.window;
+	const { window, compactAt } = conversationData.getContextWindow(null) ?? {};
 
 	const total = contextElement('ut-context-total');
 	const figure = document.createElement('span');
@@ -223,7 +223,7 @@ function createSpaceUsed(conversationData, details) {
 	total.append(figure, outOf);
 	section.append(contextElement(CLAUDE_CLASSES.LABEL, localize('context.space_used')), total);
 
-	const { breakdown, compactAt } = conversationData.sessionContext ?? {};
+	const breakdown = conversationData.sessionContext?.breakdown;
 	if (!breakdown || !window) return section;
 
 	const bar = contextElement('ut-context-bar');
@@ -256,7 +256,12 @@ function createSpaceUsed(conversationData, details) {
 			part.open = key === 'messages';
 		});
 	}
-	if (compactAt) section.appendChild(contextElement(`${CLAUDE_CLASSES.TEXT_MUTED} ut-context-note`, localize('length.tooltip_compaction', { tokens: fmtCompactNum(compactAt) })));
+	if (compactAt) {
+		const mark = contextElement('ut-context-compact-at');
+		mark.style.insetInlineStart = `${compactAt / window * 100}%`;
+		bar.appendChild(mark);
+		section.appendChild(contextElement(`${CLAUDE_CLASSES.TEXT_MUTED} ut-context-note`, localize('length.tooltip_compaction', { tokens: fmtCompactNum(compactAt) })));
+	}
 	return section;
 }
 

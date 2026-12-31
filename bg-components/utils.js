@@ -100,33 +100,34 @@ const CONFIG = {
 	},
 	// Each model's context window, keyed like MODEL_WEIGHTS (API ID without its date suffix), as
 	// { chat, workspace: [window, compactAt] }. `chat` is a plain chat, from the help article's "Chat
-	// with Claude" table (support.claude.com 8606394, read 2026-10-09; 200K is its default for an
-	// unlisted model): it can't be measured. `workspace` is a workspace-upgraded chat, which runs on a
-	// Claude Code session: its get_context_usage maxTokens and autoCompactThreshold after the picker's
-	// set_model, measured 2026-10-09 (they don't match the article's Cowork column for Sonnet 5.5). The
-	// picker sends plain IDs, never a [1m] variant, so the 4.6 models get 200K there. A reading from the
-	// chat's own session beats this table (ConversationData.getContextWindow). Opus 5.6 and Sonnet 5.6
-	// aren't measured: both columns are the article's (read 2026-12-22), compactAt is assumed like 5.5's.
+	// with Claude" table (support.claude.com 8606394, read 2026-10-09, 5.6 models 2026-12-22; 200K is its
+	// default for an unlisted model): it can't be measured. `workspace` is a workspace-upgraded chat, which
+	// runs on a Claude Code session, measured 2026-12-31 by switching a session's model:
+	// - window: get_context_usage's maxTokens. The chat's own reading beats it (getContextWindow).
+	// - compactAt: the `threshold` of the autocompact_state event the session logs, mostly 80% of
+	//   (window - 20K). NOT get_context_usage's autoCompactThreshold (window - 33K), which is what this
+	//   used to be: a chat compacted at 787K, not 967K. That one is kept only for the models whose event
+	//   says enforced: false (Opus 4.5, Haiku 4.5: 144K there).
 	"CONTEXT_WINDOWS": {
-		"claude-fable-5-2": { chat: 1000000, workspace: [1000000, 967000] },
-		"claude-fable-5-1": { chat: 1000000, workspace: [1000000, 967000] },
-		"claude-fable-5": { chat: 500000, workspace: [1000000, 967000] },
-		"claude-opus-5-6": { chat: 1000000, workspace: [1000000, 967000] },
-		"claude-opus-5-5": { chat: 1000000, workspace: [1000000, 967000] },
-		"claude-opus-5": { chat: 1000000, workspace: [1000000, 967000] },
-		"claude-opus-4-8": { chat: 500000, workspace: [1000000, 967000] },
-		"claude-opus-4-7": { chat: 500000, workspace: [1000000, 967000] },
-		"claude-opus-4-6": { chat: 500000, workspace: [200000, 167000] },
+		"claude-fable-5-2": { chat: 1000000, workspace: [1000000, 784000] },
+		"claude-fable-5-1": { chat: 1000000, workspace: [1000000, 784000] },
+		"claude-fable-5": { chat: 500000, workspace: [1000000, 784000] },
+		"claude-opus-5-6": { chat: 1000000, workspace: [1000000, 784000] },
+		"claude-opus-5-5": { chat: 1000000, workspace: [1000000, 784000] },
+		"claude-opus-5": { chat: 1000000, workspace: [1000000, 784000] },
+		"claude-opus-4-8": { chat: 500000, workspace: [1000000, 784000] },
+		"claude-opus-4-7": { chat: 500000, workspace: [1000000, 784000] },
+		"claude-opus-4-6": { chat: 500000, workspace: [576000, 444800] },
 		"claude-opus-4-5": { chat: 200000, workspace: [200000, 167000] },
 		"claude-3-opus": { chat: 200000, workspace: [200000, 182904] },
-		"claude-sonnet-5-6": { chat: 1000000, workspace: [500000, 467000] },
-		"claude-sonnet-5-5": { chat: 1000000, workspace: [500000, 467000] },
-		"claude-sonnet-5": { chat: 1000000, workspace: [500000, 467000] },
+		"claude-sonnet-5-6": { chat: 1000000, workspace: [500000, 384000] },
+		"claude-sonnet-5-5": { chat: 1000000, workspace: [500000, 384000] },
+		"claude-sonnet-5": { chat: 1000000, workspace: [500000, 384000] },
 		"claude-sonnet-4-6": { chat: 500000, workspace: [200000, 167000] },
 		// Out of the picker, so its workspace figure can't be measured: assumed like Opus 4.5 and Haiku
 		// 4.5, the other pre-4.6 models. Still reached by conversations that used it.
 		"claude-sonnet-4-5": { chat: 200000, workspace: [200000, 167000] },
-		"claude-haiku-5-5": { chat: 1000000, workspace: [500000, 467000] },
+		"claude-haiku-5-5": { chat: 1000000, workspace: [500000, 384000] },
 		"claude-haiku-4-5": { chat: 200000, workspace: [200000, 167000] },
 	},
 	// The fixed system prompt every conversation carries, in Claude's current (Opus 4.7+) tokenizer,

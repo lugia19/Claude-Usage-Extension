@@ -338,12 +338,21 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 }
 
 .ut-context-bar {
+	position: relative;
 	display: flex;
 	gap: 2px;
 	height: 8px;
 	border-radius: 4px;
 	overflow: hidden;
 	background-color: var(--cds-alpha-2, color-mix(in srgb, currentColor 12%, transparent));
+}
+
+/* Where the chat gets compacted. */
+.ut-context-compact-at {
+	position: absolute;
+	inset-block: 0;
+	width: 2px;
+	background-color: #de2929;
 }
 
 .ut-context-segment {

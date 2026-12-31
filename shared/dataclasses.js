@@ -481,8 +481,8 @@ export class ConversationData {
 		// chat's: see getContextWindow.
 		this.workspaceUpgraded = data.workspaceUpgraded || false;
 		// That session's own reading, taken with its context size:
-		// { model, window, compactAt, sessionId, compactedAt, breakdown }: compactedAt only while a
-		// compaction applies, breakdown as { messages, connectors, instructions }. Null when there is none.
+		// { model, window, sessionId, compactedAt, breakdown }: compactedAt only while a compaction applies,
+		// breakdown as { messages, connectors, instructions }. Null when there is none.
 		this.sessionContext = data.sessionContext ?? null;
 	}
 
@@ -570,11 +570,12 @@ export class ConversationData {
 		if (modelVersionOverride === MODEL_UNKNOWN) return null;
 		const modelVersion = modelVersionOverride || this.modelVersion;
 		if (!modelVersion) return null;
+		const entry = CONFIG.CONTEXT_WINDOWS?.[undated(modelVersion)];
 		const session = this.sessionContext;
 		if (this.workspaceUpgraded && session?.window && undated(session.model) === undated(modelVersion)) {
-			return { window: session.window, compactAt: session.compactAt ?? null };
+			// The compaction point was measured for the window on record: with another, it's anyone's guess.
+			return { window: session.window, compactAt: entry?.workspace[0] === session.window ? entry.workspace[1] : null };
 		}
-		const entry = CONFIG.CONTEXT_WINDOWS?.[undated(modelVersion)];
 		if (!entry) return null;
 		return this.workspaceUpgraded
 			? { window: entry.workspace[0], compactAt: entry.workspace[1] }

@@ -1313,7 +1313,7 @@ class ConversationAPI {
 			// The session's own context window, which beats CONFIG.CONTEXT_WINDOWS (see getContextWindow).
 			sessionContext: lengthIsExact && Number.isFinite(real.maxTokens)
 				? {
-					model: real.model, window: real.maxTokens, compactAt: real.autoCompactThreshold ?? null,
+					model: real.model, window: real.maxTokens,
 					sessionId: real.sessionId, compactedAt: real.lastCompactedAt ?? null, breakdown
 				}
 				: null
