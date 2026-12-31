@@ -121,7 +121,9 @@ class LengthUI {
 		const compacted = document.createElement('span');
 		// The length opens the context panel, when there's one (see renderLengthButton).
 		const openPanel = () => {
-			if (hasContextPanel(this.state.conversationData)) showContextPanel(this.state.conversationData);
+			const { conversationData, currentModelVersion } = this.state;
+			// With the window this line shows as "Max".
+			if (hasContextPanel(conversationData)) showContextPanel(conversationData, conversationData.getContextWindow(currentModelVersion));
 		};
 		length.addEventListener('click', openPanel);
 		length.addEventListener('keydown', (e) => {

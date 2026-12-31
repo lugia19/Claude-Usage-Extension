@@ -1,6 +1,6 @@
 import { CONFIG, RawLog, StoredMap, getStorageValue, sleep } from './utils.js';
 import { tokenCounter, getTextFromContent } from './tokenManagement.js';
-import { UsageData, ConversationData, modelFamilyFromVersion } from '../shared/dataclasses.js';
+import { UsageData, ConversationData, modelFamilyFromVersion, compactionMarker, sessionEventsRequest } from '../shared/dataclasses.js';
 
 // The "Inline visualizations" switch enables the `visualize` MCP server's tools; this is one of
 // them. The id is name-based, the same on every account. An account that never touched the switch
@@ -77,12 +77,8 @@ export async function invalidateProfileTokens(orgId) {
 	await Log("Invalidated profile tokens cache for:", orgId);
 }
 
-// A merged-experience compaction divider as the tree shows it: an assistant message with no content
-// whose parent is the turn's reply. (A turn refused as "too long" is also empty, but its parent is
-// the human message.)
-function isCompactionDivider(message, parent) {
-	return message?.sender === "assistant" && !(message.content ?? []).length && parent?.sender === "assistant";
-}
+// A compaction divider that lands on top of a turn's reply (see compactionMarker).
+const isCompactionDivider = (message, parent) => compactionMarker(message, parent) === 'divider';
 
 // The turn the tree ends on: its leaf, or the reply under it when a compaction divider landed on top.
 export function effectiveLeaf(tree) {
@@ -156,6 +152,32 @@ function currentContextAnswer(events) {
 		if (changesContext) return null;
 	}
 	return null;
+}
+
+// What a session's context is made of, for the context panel: the same three parts as claude.ai's own
+// panel, and what each is made of, in tokens. From a get_context_usage answer. Of its per-message figures
+// only the texts are used: it sizes images by the length of their base64, ~15x too much, so tool results
+// can come out larger than the whole context (2026-12-31).
+function contextBreakdown(answer, messages, fixed) {
+	const category = name => answer.categories?.find(part => part.name === name && part.kind === 'used')?.tokens ?? 0;
+	const byConnector = new Map();
+	for (const tool of answer.mcpTools ?? []) {
+		if (tool.isLoaded) byConnector.set(tool.serverName, (byConnector.get(tool.serverName) ?? 0) + tool.tokens);
+	}
+	const connectors = category('MCP tools') + category('MCP server instructions') + category('Skills');
+	return {
+		messages,
+		connectors,
+		instructions: fixed - connectors,
+		details: {
+			user: answer.messageBreakdown?.userMessageTokens ?? 0,
+			claude: answer.messageBreakdown?.assistantMessageTokens ?? 0,
+			connectors: [...byConnector].map(([name, tokens]) => ({ name: name.replaceAll('_', ' '), tokens })).sort((a, b) => b.tokens - a.tokens),
+			connectorInstructions: category('MCP server instructions'),
+			skills: category('Skills'),
+			builtInTools: category('System tools'),
+		},
+	};
 }
 
 // Last usage the completion stream reported, per org. Not a cache of anything fetchable - on the
@@ -774,11 +796,11 @@ class ConversationAPI {
 
 		// Compaction: the trunk up to and including the latest boundary was replaced by a summary, so
 		// the context starts after it, and so do the cache anchors (one from before the compaction
-		// can't cover the new prefix). A pre-merge boundary carries the summary text; a merged one is a
-		// divider, priced at CONFIG.COMPACTION_SUMMARY_TOKENS.
+		// can't cover the new prefix). A pre-merge boundary carries the summary text; the others are
+		// priced at CONFIG.COMPACTION_SUMMARY_TOKENS.
 		let compactionIdx = -1;
 		for (let i = currentTrunk.length - 1; i >= 0; i--) {
-			if (currentTrunk[i].compaction_summary?.length || isCompactionDivider(currentTrunk[i], currentTrunk[i - 1])) {
+			if (compactionMarker(currentTrunk[i], currentTrunk[i - 1])) {
 				compactionIdx = i;
 				break;
 			}
@@ -917,13 +939,7 @@ class ConversationAPI {
 		const deadline = Date.now() + CONTEXT_USAGE_TIMEOUT_MS;
 		// The tab's fetch has no abort signal across the message boundary, so each call races the deadline.
 		const beforeDeadline = (promise) => Promise.race([promise, sleep(Math.max(deadline - Date.now(), 0)).then(() => null)]);
-		const url = `https://claude.ai/v1/code/sessions/${encodeURIComponent(sessionId)}/events`;
-		const headers = {
-			'anthropic-version': '2023-06-01',
-			'anthropic-beta': 'ccr-byoc-2025-07-29',
-			'anthropic-client-feature': 'ccr',
-			'x-organization-uuid': this.api.orgId,
-		};
+		const { url, headers } = sessionEventsRequest(sessionId, this.api.orgId);
 		const requestId = `claude-usage-tracker-${crypto.randomUUID()}`;
 		try {
 			if (reuse) {
@@ -1262,10 +1278,7 @@ class ConversationAPI {
 			lengthTokens = context;
 			// Everything in use but the messages: prompt, tools (MCP included), skills, memory.
 			systemPromptTokens = usedCategories.reduce((sum, c) => sum + c.tokens, 0) - messageTokens;
-			// The same three parts as claude.ai's own panel, for the context panel.
-			const connectors = usedCategories.filter(c => ['MCP tools', 'MCP server instructions', 'Skills'].includes(c.name))
-				.reduce((sum, c) => sum + c.tokens, 0);
-			breakdown = { messages: context - systemPromptTokens, connectors, instructions: systemPromptTokens - connectors };
+			breakdown = contextBreakdown(real, context - systemPromptTokens, systemPromptTokens);
 			// These figures are of a request that ran, so its cache is good for an hour from its reply. Not
 			// `next`'s answer: a compaction's marker lands after the reply of the turn it opened, and that
 			// analysis takes everything before a marker for uncached. (No lastInput: compacted, and nothing

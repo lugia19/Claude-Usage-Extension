@@ -1,13 +1,14 @@
 /* The "Current Context" panel, opened from the length: the numbers on one side (space used and what it's
-   made of, its history), what replaced the older messages of a compacted chat on the
-   other (the summary, then the oldest message kept word for word, in the order Claude has them).
+   made of, its history), what replaced the older messages of a compacted chat on the other (the summary,
+   then the oldest message kept word for word, in the order Claude has them).
 
    The texts are chat content, so they're fetched here, by the page's own content script, rather than
    through the background, and only ever shown: never stored, never logged. */
 'use strict';
 
-const CONTEXT_LOG_PAGE = 100;	// events per page when looking for the oldest kept message
-const CONTEXT_LOG_MAX_PAGES = 10;	// how far back from the compaction to look for it
+const CONTEXT_LOG_PAGE = 100;	// events per page, when reading a stretch of the log
+const CONTEXT_KEPT_PAGES = 3;	// pages read at once when looking for the oldest kept message
+const CONTEXT_KEPT_ROUNDS = 4;	// and how many times, back from the compaction
 const CONTEXT_HISTORY_SAMPLES = 48;	// places along the log the history chart is read at
 const CONTEXT_HISTORY_REPLIES = 4;	// replies read at each: asked for just one, the log gives up after ~5 events of other types
 const CONTEXT_TOP_CONNECTORS = 5;	// connectors listed by name, the rest summed up
@@ -38,9 +39,8 @@ function requestTokens(event) {
 	return (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
 }
 
-// The text blocks of a session event's message. None for tool calls and results.
-function sessionEventTexts(payload) {
-	const content = payload.message?.content;
+// The texts of a message's content: a string, or blocks, of which tool calls and results have none.
+function blockTexts(content) {
 	return typeof content === 'string' ? [content] : (content ?? []).filter(block => block.type === 'text').map(block => block.text);
 }
 
@@ -48,121 +48,104 @@ function sessionEventTexts(payload) {
 // from any sequence number, so nothing here pages through all of it (13,000 events in a long chat).
 class SessionLog {
 	constructor(sessionId, orgId) {
-		this.url = `https://claude.ai/v1/code/sessions/${encodeURIComponent(sessionId)}/events`;
-		this.headers = {
-			'anthropic-version': '2023-06-01',
-			'anthropic-beta': 'ccr-byoc-2025-07-29',
-			'anthropic-client-feature': 'ccr',
-			'x-organization-uuid': orgId,
-		};
+		Object.assign(this, sessionEventsRequest(sessionId, orgId));
 	}
 
-	// Newest first, starting right before sequence number `before`, of one type of event or all. Or, with
+	// Newest first, starting right before sequence number `before`, of one `type` of event or all. Or, with
 	// `oldestFirst`, from the log's start.
-	async read(limit, before = null, type = null, oldestFirst = false) {
+	async read(limit, { before, type, oldestFirst } = {}) {
 		const query = new URLSearchParams({ limit, sort_order: oldestFirst ? 'asc' : 'desc' });
 		if (before) query.set('cursor', before);
 		if (type) for (const other of CONTEXT_LOG_TYPES) if (other !== type) query.append('exclude_types', other);
 		return (await fetchPageJson(`${this.url}?${query}`, this.headers)).data ?? [];
 	}
 
-	// The newest event's sequence number. Read once.
-	newest() {
-		return this.newestPromise ??= this.read(1).then(([event]) => event ? eventSeq(event) : 0);
+	// The `count` pages of events right before `before`, newest first.
+	async readPages(count, before) {
+		const starts = Array.from({ length: count }, (_, i) => before - i * CONTEXT_LOG_PAGE).filter(start => start > 1);
+		return (await Promise.all(starts.map(start => this.read(CONTEXT_LOG_PAGE, { before: start })))).flat();
 	}
 
-	// The compaction made at `at` (the session's own time for it), or null. Found by a binary search on the
-	// time, ~11 one-event reads.
+	// Replies picked along the whole log, oldest first: its first ones, then some at places spread evenly.
+	// Read once. A place that can't be read is left out.
+	samples() {
+		return this.samplesPromise ??= (async () => {
+			const [last] = await this.read(1);
+			const newest = last ? eventSeq(last) : 0;
+			const count = Math.min(CONTEXT_HISTORY_SAMPLES, newest);
+			const places = [{ oldestFirst: true }, ...Array.from({ length: count }, (_, i) => ({ before: Math.round(newest * (i + 1) / count) + 1 }))];
+			const read = await Promise.all(places.map(place => this.read(CONTEXT_HISTORY_REPLIES, { ...place, type: 'assistant' }).catch(() => [])));
+			const events = new Map(read.flat().map(event => [eventSeq(event), event])); // neighbors can find the same ones
+			return { newest, events: [...events.values()].sort((a, b) => eventSeq(a) - eventSeq(b)) };
+		})();
+	}
+
+	// The context's size over time, as [{ time, tokens }].
+	async history() {
+		return (await this.samples()).events
+			.map(event => ({ time: Date.parse(event.created_at), tokens: requestTokens(event) }))
+			.filter(point => point.tokens > 0);
+	}
+
+	// The compaction made at `at` (the session's own time for it), or null.
 	async compaction(at) {
 		const target = Date.parse(at);
-		let low = 0;
-		let high = await this.newest();
-		while (high - low > 30) {
+		const isBefore = event => Date.parse(event.created_at) < target;
+		// Somewhere between two of the samples; if those are far apart, halved until it's a few pages.
+		const { newest, events: samples } = await this.samples();
+		let low = eventSeq(samples.findLast(isBefore) ?? { sequence_num: 0 });
+		let high = eventSeq(samples.find(event => !isBefore(event)) ?? { sequence_num: newest });
+		while (high - low > 3 * CONTEXT_LOG_PAGE) {
 			const middle = (low + high) >> 1;
-			const [event] = await this.read(1, middle + 1);
-			if (event && Date.parse(event.created_at) >= target) high = middle;
+			const [event] = await this.read(1, { before: middle + 1 });
+			if (event && !isBefore(event)) high = middle;
 			else low = middle;
 		}
-		const around = await this.read(CONTEXT_LOG_PAGE, high + 20);
-		const boundary = around.find(event => event.payload.subtype === 'compact_boundary');
+		// A little further: the summary comes after the compaction.
+		const end = high + 20;
+		const events = await this.readPages(Math.ceil((end - low) / CONTEXT_LOG_PAGE), end);
+		const boundary = events.findLast(event => event.payload.subtype === 'compact_boundary' && !isBefore(event));
 		if (!boundary) return null;
 
 		const { pre_tokens: tokensBefore, trigger, preserved_messages: preserved } = boundary.payload.compact_metadata ?? {};
-		const summary = around.find(event => event.payload.uuid === preserved?.anchor_uuid)
-			?? around.findLast(event => eventSeq(event) > eventSeq(boundary) && event.payload.isSynthetic);
+		const summary = events.find(event => event.payload.uuid === preserved?.anchor_uuid)
+			?? events.findLast(event => eventSeq(event) > eventSeq(boundary) && event.payload.isSynthetic);
+		const [tokensAfter, oldestKept] = await Promise.all([
+			this.firstRequestAfter(eventSeq(boundary)),
+			this.oldestKept(new Set(preserved?.all_uuids), events.filter(event => eventSeq(event) < eventSeq(boundary)), eventSeq(boundary)),
+		]);
 		return {
 			at,
-			tokensBefore: tokensBefore ?? null,
-			tokensAfter: await this.firstRequestAfter(eventSeq(boundary)),
+			tokensBefore,
+			tokensAfter,
 			manual: trigger === 'manual',
-			summary: summary ? sessionEventTexts(summary.payload).join('\n\n') : null, // as Claude sees it, intro and closing note included
-			oldestKept: await this.oldestKept(new Set(preserved?.all_uuids), eventSeq(boundary)),
+			summary: summary && blockTexts(summary.payload.message?.content).join('\n\n'), // as Claude sees it, intro and closing note included
+			oldestKept,
 		};
 	}
 
 	// The size of the first request sent after event `seq`, or null if there's none (yet).
 	async firstRequestAfter(seq) {
-		const replies = await this.read(CONTEXT_LOG_PAGE, seq + CONTEXT_LOG_PAGE, 'assistant');
+		const replies = await this.read(CONTEXT_LOG_PAGE, { before: seq + CONTEXT_LOG_PAGE, type: 'assistant' });
 		return requestTokens(replies.findLast(event => eventSeq(event) > seq && requestTokens(event) > 0)) || null;
 	}
 
-	// The oldest message a compaction kept that has text to show (the others are tool calls and results).
-	async oldestKept(ids, before) {
+	// The oldest message a compaction (event `boundary`) kept that has text to show, the others being tool
+	// calls and results. `ids` are the kept events', `events` what's already been read before it.
+	async oldestKept(ids, events, boundary) {
 		let oldest = null;
-		let left = ids.size;
-		for (let page = 0; left > 0 && page < CONTEXT_LOG_MAX_PAGES; page++) {
-			const events = await this.read(CONTEXT_LOG_PAGE, before);
-			if (!events.length) break;
+		for (let round = 0; ; round++) {
 			for (const event of events) {
-				if (!ids.has(event.payload.uuid)) continue;
-				left--;
+				if (!ids.delete(event.payload.uuid)) continue;
 				// Without the reminders claude.ai sends along with a message, each its own block.
-				const text = sessionEventTexts(event.payload).filter(block => !block.startsWith('<system-reminder>')).join('\n\n').trim();
+				const text = blockTexts(event.payload.message?.content).filter(block => !block.startsWith('<system-reminder>')).join('\n\n').trim();
 				if (text) oldest = { text, fromUser: event.payload.type === 'user' };
 			}
-			before = eventSeq(events.at(-1));
+			if (!ids.size || round === CONTEXT_KEPT_ROUNDS) return oldest;
+			boundary = events.length ? eventSeq(events.at(-1)) : boundary;
+			events = await this.readPages(CONTEXT_KEPT_PAGES, boundary);
+			if (!events.length) return oldest;
 		}
-		return oldest;
-	}
-
-	// What the context is made of, from Claude Code's latest get_context_usage answer, as named parts in
-	// tokens. Of its per-message figures only the texts are used: it sizes images by the length of their
-	// base64, ~15x too much, so tool results can come out larger than the whole context (2026-12-31).
-	async details() {
-		const answer = (await this.read(10, null, 'control_response'))
-			.map(event => event.payload.response?.response).find(response => Number.isFinite(response?.totalTokens));
-		if (!answer) return null;
-		const category = name => answer.categories?.find(part => part.name === name && part.kind === 'used')?.tokens ?? 0;
-		const connectors = new Map();
-		for (const tool of answer.mcpTools ?? []) {
-			if (tool.isLoaded) connectors.set(tool.serverName, (connectors.get(tool.serverName) ?? 0) + tool.tokens);
-		}
-		return {
-			user: answer.messageBreakdown?.userMessageTokens ?? 0,
-			claude: answer.messageBreakdown?.assistantMessageTokens ?? 0,
-			connectors: [...connectors].map(([name, tokens]) => ({ name: name.replaceAll('_', ' '), tokens })).sort((a, b) => b.tokens - a.tokens),
-			connectorInstructions: category('MCP server instructions'),
-			skills: category('Skills'),
-			builtInTools: category('System tools'),
-		};
-	}
-
-	// The context's size over time, as [{ time, tokens }]: the log's first replies, then some at places
-	// spread evenly along it.
-	async history() {
-		const newest = await this.newest();
-		const count = Math.min(CONTEXT_HISTORY_SAMPLES, newest);
-		const samples = await Promise.all([
-			this.read(CONTEXT_HISTORY_REPLIES, null, 'assistant', true),
-			...Array.from({ length: count }, (_, i) =>
-				this.read(CONTEXT_HISTORY_REPLIES, Math.round(newest * (i + 1) / count) + 1, 'assistant').catch(() => [])),
-		]);
-		const points = new Map(); // by sequence number: neighboring samples can find the same replies
-		for (const event of samples.flat()) {
-			const tokens = requestTokens(event);
-			if (tokens > 0) points.set(eventSeq(event), { time: Date.parse(event.created_at), tokens });
-		}
-		return [...points.values()].sort((a, b) => a.time - b.time);
 	}
 }
 
@@ -179,72 +162,87 @@ function treeBranch(tree) {
 
 // Places a time of the session's log on the current branch, as { index, exact }: the log runs through every
 // retry and abandoned branch, the chart only through this one. The turn running at that time is the last
-// message sent before it. `index` is that of the message it answers; `exact` is false if the turn itself
-// belongs to another branch, then `index` is where that one split off.
-function branchLocator(tree) {
-	const branchIndex = new Map(treeBranch(tree).map((message, index) => [message.uuid, index]));
+// message sent before it. `index` is where in the branch that message is; `exact` is false if it belongs to
+// another branch, then `index` is where that one split off.
+function branchLocator(tree, branch) {
+	const branchIndex = new Map(branch.map((message, index) => [message.uuid, index]));
 	const parents = new Map(tree.chat_messages.map(message => [message.uuid, message.parent_message_uuid]));
 	const sent = tree.chat_messages.filter(message => message.sender === 'human')
 		.map(message => ({ time: Date.parse(message.created_at), uuid: message.uuid })).sort((a, b) => a.time - b.time);
 	return (time) => {
 		const turn = sent.findLast(message => message.time <= time) ?? sent[0];
-		if (!turn) return null;
-		if (branchIndex.has(turn.uuid)) return { index: branchIndex.get(turn.uuid), exact: true };
+		if (branchIndex.has(turn?.uuid)) return { index: branchIndex.get(turn.uuid), exact: true };
 		// A message since edited or sent again sits in the same spot as its replacement.
-		let uuid = parents.get(turn.uuid);
+		let uuid = parents.get(turn?.uuid);
 		if (branchIndex.has(uuid)) return { index: branchIndex.get(uuid) + 1, exact: true };
 		while (uuid && !branchIndex.has(uuid)) uuid = parents.get(uuid);
 		return { index: branchIndex.get(uuid) ?? 0, exact: false };
 	};
 }
 
-// Where the current branch was compacted, as positions between its messages. From claude.ai's markers, each
-// kind of which lands elsewhere: an empty reply after the one the compaction ran before, or right after a
-// typed /compact; before claude.ai's merge, a summary on the last message it replaced.
-function branchCompactions(tree) {
-	const branch = treeBranch(tree);
-	const isEmptyReply = message => message.sender === 'assistant' && !(message.content ?? []).length;
+// Where the branch was compacted, as positions between its messages: each kind of marker lands elsewhere.
+function branchCompactions(branch) {
+	const offsets = { summary: -0.5, divider: -1.5, command: -0.5 };
 	return branch.flatMap((message, index) => {
-		const parent = branch[index - 1];
-		if (message.compaction_summary?.length) return [index - 0.5];
-		if (!parent || !isEmptyReply(message)) return [];
-		if (parent.sender === 'assistant') return [index - 1.5];
-		return /^\s*\/compact\b/.test(parent.content?.[0]?.text ?? '') ? [index - 0.5] : [];
+		const marker = compactionMarker(message, branch[index - 1]);
+		return marker ? [index + offsets[marker]] : [];
 	});
 }
 
 // The history before the chat moved to a workspace, whose log starts only then: estimated from the
 // messages' lengths, scaled so that it meets the first size measured there (`first`). `fixed` is the
 // context's prompt and tools. Empty if the chat has no such part.
-function estimateEarlierHistory(tree, first, fixed) {
-	const earlier = treeBranch(tree).filter(message => Date.parse(message.created_at) < first.time);
-	const lengthOf = blocks => (blocks ?? []).reduce((sum, block) => sum + (block.text?.length ?? 0), 0);
+function estimateEarlierHistory(branch, first, fixed) {
+	const lengthOf = texts => texts.reduce((sum, text) => sum + (text?.length ?? 0), 0);
 	let characters = 0;
-	const sizes = earlier.map((message) => {
-		characters += lengthOf(message.content) + (message.attachments ?? []).reduce((sum, file) => sum + (file.extracted_content?.length ?? 0), 0);
-		if (message.compaction_summary?.length) characters = lengthOf(message.compaction_summary); // all it had was replaced
-		return { time: Date.parse(message.created_at), characters };
+	const sizes = branch.filter(message => Date.parse(message.created_at) < first.time).map((message, index) => {
+		characters += lengthOf(blockTexts(message.content)) + lengthOf((message.attachments ?? []).map(file => file.extracted_content));
+		if (message.compaction_summary?.length) characters = lengthOf(blockTexts(message.compaction_summary)); // all it had was replaced
+		return { index, time: Date.parse(message.created_at), characters };
 	});
 	// The turn that started the log is the measurement's own: not worth a line of its own.
 	if (sizes.length < 4 || !(characters > 0 && first.tokens > fixed)) return [];
-	return sizes.map((size, index) => ({ index, time: size.time, tokens: Math.round(fixed + size.characters / characters * (first.tokens - fixed)), estimated: true }));
+	return sizes.map(({ index, time, characters: soFar }) =>
+		({ index, time, tokens: Math.round(fixed + soFar / characters * (first.tokens - fixed)), estimated: true }));
 }
 
-// A compaction from before claude.ai's merge: the message tree carries its summary, on the last message
-// it replaced.
+// What the history chart draws, from the sizes measured along the session's log: { points, compactions },
+// both placed by the branch's messages. Null if there's too little for a line.
+function branchHistory(measured, tree, conversationData) {
+	if (!measured.length) return null;
+	const branch = treeBranch(tree);
+	const locate = branchLocator(tree, branch);
+	const earlier = estimateEarlierHistory(branch, measured[0], conversationData.systemPromptTokens);
+	const byIndex = new Map(earlier.map(point => [point.index, point])); // one point per spot: its latest try
+	for (const point of measured) {
+		const { index, exact } = locate(point.time);
+		if (exact && index >= earlier.length) byIndex.set(index, { ...point, index });
+	}
+	// The samples stop at some earlier reply: end on the present.
+	byIndex.set(branch.length, { index: branch.length, time: conversationData.lastMessageTimestamp, tokens: conversationData.length });
+	if (byIndex.size < 2) return null;
+
+	const compactions = branchCompactions(branch);
+	const { compactedAt } = conversationData.sessionContext;
+	if (compactedAt) {
+		// The last one's marker can be on another branch (see CLAUDE.md, Compaction).
+		const latest = locate(Date.parse(compactedAt)).index + 0.5;
+		if (!compactions.some(index => Math.abs(index - latest) <= 1)) compactions.push(latest);
+	}
+	return { points: [...byIndex.values()].sort((a, b) => a.index - b.index), compactions };
+}
+
+// A compaction from before claude.ai's merge, as SessionLog.compaction gives it, or null. The tree doesn't
+// say what size the context was.
 function treeCompaction(tree) {
-	const textOf = blocks => (blocks ?? []).filter(block => block.type === 'text').map(block => block.text).join('\n\n').trim();
 	const branch = treeBranch(tree);
 	const index = branch.findLastIndex(message => message.compaction_summary?.length);
 	if (index < 0) return null;
 	const next = branch[index + 1];
 	return {
-		at: branch[index].updated_at ?? null,
-		tokensBefore: null,
-		tokensAfter: null,
-		manual: false,
-		summary: textOf(branch[index].compaction_summary),
-		oldestKept: next ? { text: textOf(next.content), fromUser: next.sender === 'human' } : null,
+		at: branch[index].updated_at,
+		summary: blockTexts(branch[index].compaction_summary).join('\n\n'),
+		oldestKept: next && { text: blockTexts(next.content).join('\n\n').trim(), fromUser: next.sender === 'human' },
 	};
 }
 
@@ -262,6 +260,15 @@ const contextPercent = share => {
 	return share > 0 && share < 0.005 ? `<${percent.format(0.01)}` : percent.format(share);
 };
 
+const contextTime = (time, options = { dateStyle: 'medium', timeStyle: 'short' }) => new Date(time).toLocaleString(currentLocale(), options);
+
+// A large figure, with what it is beside it.
+function createContextFigure(figure, unit) {
+	const element = contextElement('ut-context-total');
+	element.append(contextElement('ut-context-figure text-text-100', figure), contextElement('text-text-400', unit));
+	return element;
+}
+
 // Name and number rows: a part's details.
 function createContextRows(rows) {
 	const list = contextElement('ut-context-rows');
@@ -269,23 +276,16 @@ function createContextRows(rows) {
 	return list;
 }
 
-// Space used, and what it's made of: three parts, each opening into its details once `details` (see
-// SessionLog.details) has loaded. The rows carry every number, so the bar needs no labels.
-function createSpaceUsed(conversationData, details) {
-	const section = contextElement('ut-context-section');
-	const { window, compactAt } = conversationData.getContextWindow(null) ?? {};
-
-	const total = contextElement('ut-context-total');
-	const figure = document.createElement('span');
-	figure.className = 'ut-context-figure text-text-100';
-	figure.textContent = fmtNum(conversationData.length);
-	const outOf = document.createElement('span');
-	outOf.className = 'text-text-400';
-	outOf.textContent = window
-		? localize('context.of_window', { window: fmtCompactNum(window), share: contextPercent(conversationData.length / window) })
-		: localize('common.unit_tokens');
-	total.append(figure, outOf);
-	section.append(contextElement(CLAUDE_CLASSES.LABEL, localize('context.space_used')), total);
+// Space used, and what it's made of: three parts, each opening into its details. The rows carry every
+// number, so the bar needs no labels.
+function createSpaceUsed(conversationData, contextWindow) {
+	const section = contextElement('');
+	const { window, compactAt } = contextWindow ?? {};
+	section.append(
+		contextElement(CLAUDE_CLASSES.LABEL, localize('context.space_used')),
+		createContextFigure(fmtNum(conversationData.length), window
+			? localize('context.of_window', { window: fmtCompactNum(window), share: contextPercent(conversationData.length / window) })
+			: localize('common.unit_tokens')));
 
 	const breakdown = conversationData.sessionContext?.breakdown;
 	if (!breakdown || !window) return section;
@@ -310,15 +310,13 @@ function createSpaceUsed(conversationData, details) {
 			contextElement('ut-context-number text-text-400', contextPercent(tokens / window)));
 		part.appendChild(row);
 		section.appendChild(part);
-		details.then((loaded) => {
-			const rows = loaded ? contextPartRows(key, tokens, loaded) : [];
-			// Claude Code measures the pieces and the parts separately: pieces larger than their part (seen in
-			// a chat of two short messages) say nothing, so they're not shown.
-			if (!rows.length || rows.some(([, size]) => size < 0)) return;
-			part.appendChild(createContextRows(rows.filter(([, size]) => size > 0).map(([name, size]) => [name, fmtNum(size)])));
-			part.classList.add('ut-loaded');
-			part.open = key === 'messages';
-		});
+		const rows = contextPartRows(key, tokens, breakdown.details);
+		// Claude Code measures the pieces and the parts separately: pieces larger than their part (seen in a
+		// chat of two short messages) say nothing, so they're not shown.
+		if (rows.some(([, size]) => size < 0)) continue;
+		part.appendChild(createContextRows(rows.filter(([, size]) => size > 0).map(([name, size]) => [name, fmtNum(size)])));
+		row.classList.add('ut-chevron');
+		part.open = key === 'messages';
 	}
 	if (compactAt) {
 		const mark = contextElement('ut-context-compact-at');
@@ -378,7 +376,6 @@ function createHistoryChart(points, compactions, { window, compactAt }) {
 	const y = tokens => plot.bottom - tokens / ceiling * (plot.bottom - plot.top);
 	const last = points.at(-1);
 	const sameDay = new Date(points[0].time).toDateString() === new Date(last.time).toDateString();
-	const when = (time, options) => new Date(time).toLocaleString(currentLocale(), options);
 
 	const chart = contextElement('ut-context-chart');
 	const svg = svgElement('svg', { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: 'img', 'aria-label': localize('context.over_time') });
@@ -389,8 +386,8 @@ function createHistoryChart(points, compactions, { window, compactAt }) {
 	}
 	const edge = sameDay ? { timeStyle: 'short' } : { month: 'short', day: 'numeric' };
 	svg.append(
-		svgElement('text', { class: 'ut-context-axis', x: plot.left, y: HEIGHT - 5 }, when(points[0].time, edge)),
-		svgElement('text', { class: 'ut-context-axis', x: plot.right, y: HEIGHT - 5, 'text-anchor': 'end' }, when(last.time, edge)));
+		svgElement('text', { class: 'ut-context-axis', x: plot.left, y: HEIGHT - 5 }, contextTime(points[0].time, edge)),
+		svgElement('text', { class: 'ut-context-axis', x: plot.right, y: HEIGHT - 5, 'text-anchor': 'end' }, contextTime(last.time, edge)));
 
 	const path = part => part.map((point, i) => `${i ? 'L' : 'M'}${x(point).toFixed(1)} ${y(point.tokens).toFixed(1)}`).join('');
 	const measured = points.filter(point => !point.estimated);
@@ -424,7 +421,7 @@ function createHistoryChart(points, compactions, { window, compactAt }) {
 		crosshair.setAttribute('x1', x(point));
 		crosshair.setAttribute('x2', x(point));
 		crosshair.style.display = pointed ? '' : 'none';
-		readout.textContent = `${when(point.time, { dateStyle: 'medium', timeStyle: 'short' })}: ${point.estimated ? '~' : ''}${fmtNum(point.tokens)} ${localize('common.unit_tokens')}`;
+		readout.textContent = `${contextTime(point.time)}: ${point.estimated ? '~' : ''}${fmtNum(point.tokens)} ${localize('common.unit_tokens')}`;
 	};
 	svg.append(crosshair, dot, ...dots);
 	show(last, false);
@@ -477,10 +474,8 @@ function createContextTexts(texts) {
 		const item = contextElement('ut-context-text');
 		const heading = document.createElement('button');
 		heading.type = 'button';
-		heading.className = 'ut-context-heading text-text-300';
-		const arrow = document.createElement('span');
-		arrow.className = 'ut-context-arrow ut-chevron';
-		heading.append(title, arrow);
+		heading.className = 'ut-context-heading ut-chevron text-text-300';
+		heading.textContent = title;
 		const body = contextElement('ut-context-body');
 		body.appendChild(content);
 		item.append(heading, body);
@@ -511,23 +506,15 @@ function createContextTexts(texts) {
 function createShrinkage(before, after, fixed) {
 	const from = before - fixed;
 	const to = after - fixed;
-	if (!(to > 0 && from > to)) return null;
-	const section = contextElement('ut-context-shrinkage');
-	const figures = contextElement('ut-context-total');
-	const amount = document.createElement('span');
-	amount.className = 'ut-context-figure text-text-100';
-	amount.textContent = `${fmtCompactNum(from)} \u2192 ${fmtCompactNum(to)}`;
-	const unit = document.createElement('span');
-	unit.className = 'text-text-400';
-	const change = new Intl.NumberFormat(currentLocale(), { style: 'percent' }).format(to / from - 1);
-	unit.textContent = `${localize('context.tokens_of_messages')} (${change})`;
-	figures.append(amount, unit);
+	if (!(to > 0 && from > to)) return [];
 	const bar = contextElement('ut-context-shrink-bar');
 	const left = contextElement('ut-context-messages');
 	left.style.width = `${to / from * 100}%`;
 	bar.appendChild(left);
-	section.append(figures, bar);
-	return section;
+	return [
+		createContextFigure(`${fmtCompactNum(from)} \u2192 ${fmtCompactNum(to)}`, `${localize('context.tokens_of_messages')} (${contextPercent(to / from - 1)})`),
+		bar,
+	];
 }
 
 function createLastCompaction(compaction, conversationData) {
@@ -537,13 +524,13 @@ function createLastCompaction(compaction, conversationData) {
 	if (!compaction) return [...parts, contextElement('text-text-400', localize('context.failed'))];
 
 	if (compaction.at) {
-		const time = new Date(compaction.at).toLocaleString(currentLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+		const time = contextTime(compaction.at);
 		heading.appendChild(contextElement(CLAUDE_CLASSES.TEXT_MUTED, localize(compaction.manual ? 'context.when_manual' : 'context.when_automatic', { time })));
 	}
-	const breakdown = conversationData.sessionContext?.breakdown;
-	if (compaction.tokensBefore && breakdown) {
-		const shrinkage = createShrinkage(compaction.tokensBefore, compaction.tokensAfter ?? conversationData.length, breakdown.connectors + breakdown.instructions);
-		if (shrinkage) parts.push(shrinkage);
+	if (compaction.tokensBefore) {
+		const shrinkage = contextElement('');
+		shrinkage.append(...createShrinkage(compaction.tokensBefore, compaction.tokensAfter ?? conversationData.length, conversationData.systemPromptTokens));
+		if (shrinkage.children.length) parts.push(shrinkage);
 	}
 
 	const texts = [];
@@ -557,61 +544,38 @@ function createLastCompaction(compaction, conversationData) {
 
 // Whether there's more to show than the length itself: a session to read, or a summary in the tree.
 function hasContextPanel(conversationData) {
-	return !!(conversationData?.sessionContext?.sessionId || conversationData?.summaryInTree);
+	return !!(conversationData?.sessionContext || conversationData?.summaryInTree);
 }
 
 // The numbers the tracker already has show at once; the rest fills in as it loads. A chat that wasn't
-// compacted has no texts, so its history takes their column.
-function showContextPanel(conversationData) {
+// compacted has no texts, so its history takes their column. `contextWindow` is getContextWindow's.
+function showContextPanel(conversationData, contextWindow) {
 	const { conversationId, orgId, sessionContext } = conversationData;
 	const compactedAt = sessionContext?.compactedAt;
 	const hasTexts = !!(compactedAt || conversationData.summaryInTree);
-	const log = sessionContext?.sessionId ? new SessionLog(sessionContext.sessionId, orgId) : null;
-	const reading = (what, promise) => promise.catch((error) => {
-		Log('error', `Context panel of ${conversationId}, ${what}:`, error);
-		return undefined;
-	});
+	const log = sessionContext && new SessionLog(sessionContext.sessionId, orgId);
+	const tree = readTree(conversationId, orgId);
+	const reading = (what, promise) => promise.catch((error) => { Log('error', `Context panel of ${conversationId}, ${what}:`, error); });
 	const loading = () => createLoadingContent(localize('shared.loading'));
-	let treePromise = null; // read once, by whichever part needs it first
-	const tree = () => treePromise ??= readTree(conversationId, orgId);
 
 	const left = contextElement('ut-context-numbers');
 	const right = contextElement(hasTexts ? 'ut-context-contents' : 'ut-context-numbers');
-	const panel = contextElement(`ut-context-panel${hasTexts ? '' : ' ut-context-even'}`);
+	const panel = contextElement('ut-context-panel');
 	panel.append(left, right);
 
-	left.appendChild(createSpaceUsed(conversationData, log ? reading('details', log.details()) : Promise.resolve(null)));
-	if (log) {
-		const history = contextElement('ut-context-section');
-		(hasTexts ? left : right).appendChild(history);
-		history.append(contextElement(CLAUDE_CLASSES.LABEL, localize('context.over_time')), loading());
-		reading('history', Promise.all([log.history(), tree()])).then(([points, messages] = []) => {
-			const contextWindow = conversationData.getContextWindow(null);
-			if (!points?.length || !contextWindow) return history.remove();
-			const locate = branchLocator(messages);
-			const byIndex = new Map(); // one point per spot: its latest try
-			for (const point of points) {
-				const spot = locate(point.time);
-				if (spot?.exact) byIndex.set(spot.index, { ...point, index: spot.index });
-			}
-			// The samples stop at some earlier reply: end on the present.
-			const end = treeBranch(messages).length;
-			byIndex.set(end, { index: end, time: conversationData.lastMessageTimestamp, tokens: conversationData.length });
-			const { breakdown } = sessionContext;
-			const earlier = estimateEarlierHistory(messages, points[0], breakdown ? breakdown.connectors + breakdown.instructions : 0);
-			const measured = [...byIndex.values()].filter(point => !(point.index < earlier.length)).sort((a, b) => a.index - b.index);
-			const line = [...earlier, ...measured];
-			if (line.length < 2) return history.remove();
-			const compactions = branchCompactions(messages);
-			// The last one's marker can be on another branch (see CLAUDE.md, Compaction).
-			const latest = compactedAt ? locate(Date.parse(compactedAt)).index + 0.5 : null;
-			if (latest !== null && !compactions.some(index => Math.abs(index - latest) <= 1)) compactions.push(latest);
-			history.lastChild.replaceWith(createHistoryChart(line, compactions, contextWindow));
+	left.appendChild(createSpaceUsed(conversationData, contextWindow));
+	if (log && contextWindow) {
+		const section = contextElement('');
+		section.append(contextElement(CLAUDE_CLASSES.LABEL, localize('context.over_time')), loading());
+		(hasTexts ? left : right).appendChild(section);
+		reading('history', Promise.all([log.history(), tree]).then(([measured, messages]) => branchHistory(measured, messages, conversationData))).then((history) => {
+			if (history) section.lastChild.replaceWith(createHistoryChart(history.points, history.compactions, contextWindow));
+			else section.remove();
 		});
 	}
 	if (hasTexts) {
 		right.appendChild(loading());
-		reading('compaction', compactedAt ? log.compaction(compactedAt) : tree().then(treeCompaction)).then((compaction) => {
+		reading('compaction', compactedAt ? log.compaction(compactedAt) : tree.then(treeCompaction)).then((compaction) => {
 			right.replaceChildren(...createLastCompaction(compaction, conversationData));
 		});
 	}

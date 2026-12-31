@@ -253,8 +253,7 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 }
 
 /* A drawn arrow: the fonts' own (\203A) is too small to notice. */
-.ut-chevron::after,
-.ut-context-part.ut-loaded > summary::after {
+.ut-chevron::after {
 	content: '';
 	display: inline-block;
 	box-sizing: border-box;
@@ -290,6 +289,7 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	--ut-instructions: #00b894;
 	--ut-compaction: #f2a600;
 	--ut-surface: #fff;
+	--ut-limit: #de2929;
 	--ut-context-edge: color-mix(in srgb, currentColor 16%, transparent);
 	display: grid;
 	grid-template-columns: 22rem minmax(0, 1fr);
@@ -313,7 +313,7 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	max-width: 50rem;
 }
 
-.ut-context-panel.ut-context-even {
+.ut-context-narrow .ut-context-panel {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -356,7 +356,7 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	position: absolute;
 	inset-block: 0;
 	width: 2px;
-	background-color: #de2929;
+	background-color: var(--ut-limit);
 }
 
 .ut-context-segment {
@@ -380,15 +380,12 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	display: none;
 }
 
-.ut-context-part > summary::after {
-	content: '';
-}
-
-.ut-context-part.ut-loaded > summary {
+.ut-context-part > summary.ut-chevron {
 	cursor: pointer;
 }
 
-.ut-context-part.ut-loaded[open] > summary::after {
+.ut-context-part[open] > summary::after,
+.ut-open > .ut-context-heading::after {
 	transform: rotate(135deg);
 }
 
@@ -434,6 +431,9 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 .ut-context-crosshair {
 	stroke: currentColor;
 	stroke-width: 1;
+}
+
+.ut-context-grid {
 	opacity: 0.15;
 }
 
@@ -443,7 +443,7 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 
 /* Where the chat gets compacted. */
 .ut-context-limit {
-	stroke: #de2929;
+	stroke: var(--ut-limit);
 	stroke-width: 1.5;
 	stroke-dasharray: 6 4;
 }
@@ -572,10 +572,6 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	cursor: default;
 }
 
-.ut-open .ut-context-arrow::after {
-	transform: rotate(135deg);
-}
-
 .ut-context-body {
 	min-height: 0;
 	padding: 0 14px 12px;
@@ -627,7 +623,7 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 
 @media (max-width: 767px) {
 	.ut-context-panel,
-	.ut-context-panel.ut-context-even {
+	.ut-context-narrow .ut-context-panel {
 		grid-template-columns: minmax(0, 1fr);
 	}
 
