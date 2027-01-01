@@ -30,18 +30,27 @@ function scrub(value, key = '') {
 }
 
 // A failure is often the answer, so it takes the place of the value.
-const orError = (promise) => promise.catch(error => ({ error: String(error) }));
+// claude.ai's error code tells an expired login (account_session_invalid) from other refusals.
+const orError = (promise) => promise.catch(error => {
+	const code = error.snippet?.match(/"error_code":\s*"(\w+)"/)?.[1];
+	return { error: String(error), ...(code && { code }) };
+});
 
 async function describeAccount({ orgId, ctx }, activeOrgId) {
 	const api = getStrategy().apiFor(ctx, orgId);
-	const [usageResponse, usageData, org] = await Promise.all([
-		orError(api.getUsageLimits()),
+	const active = activeOrgId && { activeInThisTab: orgId === activeOrgId };
+	// First, and alone: a signed-out container fails every request, and each failure is logged in the
+	// very log this is opened from.
+	const usageResponse = await orError(api.getUsageLimits());
+	if (usageResponse.error) return { ...active, usageResponse: scrub(usageResponse) };
+
+	const [usageData, org] = await Promise.all([
 		orError(api.getUsageData()),
 		api.getOrgInfo(), // never rejects: null on failure
 	]);
 	const { orgId: _orgId, ...parsed } = usageData.toJSON?.() ?? usageData;
 	return {
-		...(activeOrgId && { activeInThisTab: orgId === activeOrgId }),
+		...active,
 		// What getSubscriptionTier works the tier out from.
 		org: org && {
 			capabilities: org.capabilities,
