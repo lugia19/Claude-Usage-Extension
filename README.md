@@ -8,6 +8,8 @@ Also check out my other extension, [[Claude QoL](https://github.com/lugia19/Clau
 
 See how much of your Claude usage is left, and what each chat is costing you, right inside claude.ai.
 
+![The conversation stats, session limit, weekly pace and context gauge on claude.ai](ui_screenshot.png)
+
 ## Installation
 
 ### Chrome
@@ -40,6 +42,8 @@ In chats where Claude runs code or works with files, a small gauge next to the m
 - How the context grew over the conversation, and where it will be compacted.
 - If it was compacted: the summary Claude is now working from, and the first message it still has word for word.
 
+![The Current Context panel, on a chat that was compacted](ui_screenshot_context.png)
+
 Most numbers have a tooltip explaining them.
 
 ## How accurate is it?
@@ -55,10 +59,6 @@ Estimates use [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer), adjuste
 ## Privacy
 
 There's no account, no analytics and no server. The extension only talks to claude.ai. For full details, see the [privacy policy](PRIVACY.md).
-
-## UI
-
-![Claude Usage Tracker UI](https://github.com/lugia19/Claude-Usage-Extension/blob/main/ui_screenshot.png?raw=true)
 
 ## Building from source
 
