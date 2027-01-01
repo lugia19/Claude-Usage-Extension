@@ -33,7 +33,7 @@ function scrub(value, key = '') {
 // claude.ai's error code tells an expired login (account_session_invalid) from other refusals.
 const orError = (promise) => promise.catch(error => {
 	const code = error.snippet?.match(/"error_code":\s*"(\w+)"/)?.[1];
-	return { error: String(error), ...(code && { code }) };
+	return { error: scrubText(String(error)), ...(code && { code }) };
 });
 
 async function describeAccount({ orgId, ctx }, activeOrgId) {
@@ -42,7 +42,7 @@ async function describeAccount({ orgId, ctx }, activeOrgId) {
 	// First, and alone: a signed-out container fails every request, and each failure is logged in the
 	// very log this is opened from.
 	const usageResponse = await orError(api.getUsageLimits());
-	if (usageResponse.error) return { ...active, usageResponse: scrub(usageResponse) };
+	if (!usageResponse || usageResponse.error) return { ...active, usageResponse: scrub(usageResponse) };
 
 	const [usageData, org] = await Promise.all([
 		orError(api.getUsageData()),
@@ -85,7 +85,7 @@ async function getDebugInfo(message, sender) {
 			resetNotifEnabled: await getStorageValue('resetNotifEnabled', null),
 			resetNotifThreshold: await getStorageValue('resetNotifThreshold', null),
 		},
-		accounts: await Promise.all(accounts.map(account => describeAccount(account, activeOrgId))),
+		accounts: await Promise.all(accounts.map(account => orError(describeAccount(account, activeOrgId)))),
 	};
 	return `<details><summary>Debug info</summary>\n\n\`\`\`json\n${JSON.stringify(info, null, 2)}\n\`\`\`\n\n</details>`;
 }
