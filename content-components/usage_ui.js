@@ -565,7 +565,7 @@ class UsageUI {
 		footer.className = 'ut-desktop-footer ut-sidebar-footer mt-1';
 
 		const link = document.createElement('a');
-		link.href = 'https://github.com/lugia19/Claude-Usage-Extension/issues';
+		link.href = 'https://github.com/lugia19/Claude-Usage-Extension/issues/new?template=bug_report.yml';
 		link.target = '_blank';
 		link.className = 'ut-link hover:text-text-200';
 		link.style.color = BLUE_HIGHLIGHT;

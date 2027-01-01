@@ -12,6 +12,7 @@ import './i18n/all.js';
 import './common/i18n/i18n-core.js';
 import { scheduleAlarm, getAlarm, createNotification } from './bg-components/electron-compat.js';
 import { invalidateAccountSettings, invalidateProfileTokens, storeSseUsage, effectiveLeaf, noteWorkspaceSession } from './bg-components/claude-api.js';
+import { getDebugInfo } from './bg-components/debug-info.js';
 
 //#region Variable declarations
 let processingLock = null;  // Unix timestamp or null
@@ -379,6 +380,9 @@ messageRegistry.register('getExtraUsageAgainstLimit', () => getStorageValue('ext
 messageRegistry.register('setExtraUsageAgainstLimit', (message) => setStorageValue('extraUsageAgainstLimit', message.value === true));
 
 messageRegistry.register('isElectron', () => isElectron);
+
+// The log viewer's "Copy debug info" (common/log/viewer.js).
+messageRegistry.register('CLAUDE_EXT_DEBUG_INFO', getDebugInfo);
 
 // The content script reports whether we're on Brave (navigator.brave.isBrave()). On Brave we can't
 // read per-container cookies, so claude.ai fetches are proxied through the originating tab instead.

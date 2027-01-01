@@ -1,0 +1,30 @@
+name: Bug report
+description: Something is wrong, missing or broken
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What's wrong?
+      description: What you see, and what you expected to see instead.
+    validations:
+      required: true
+  - type: textarea
+    id: debug-info
+    attributes:
+      label: Debug info
+      description: |
+        1. On claude.ai, open the tracker's settings (the gear next to "Usage" in the sidebar).
+        2. Click **View debug logs**.
+        3. Click **Copy debug info** (it can take a few seconds to appear), then paste it here.
+
+        It contains your extension version, browser, plan and usage percentages. It doesn't contain your name, email, account IDs, chats or any amounts of money.
+
+        If you can't get it, say why, and include your browser, your Claude plan and the extension's version.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Drag an image in here. Please include one for anything that looks wrong on the page, and check that it has finished uploading before you submit.
