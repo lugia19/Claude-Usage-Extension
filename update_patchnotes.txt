@@ -1,5 +1,3 @@
-New: a small gauge next to the model picker shows how full the context is, in chats Claude moved into a workspace (to run code or work with files). Click it to see what fills the context, how it grew over the conversation, and, if the chat was compacted, the summary Claude is working from
-Fixed the compaction point in the "Max" tooltip: chats are compacted earlier than it said (at about 784K on models with a 1M window)
-Fixed reloading a chat sometimes showing an estimated length instead of Claude's own count
-Fixed text being cut off on phones in Italian, German and other languages with longer words
-Removed the Anthropic API key setting: it only made some estimates a little better, and your saved key is deleted. The extension now only talks to claude.ai
+New: "Copy debug info" in the debug logs (Settings > View debug logs) copies what a bug report needs: version, browser, plan and usage percentages, with no names, emails, IDs, chats or amounts of money
+The sidebar's "Report a bug" link now opens a short form that asks for it
+Fixed "Copy all" in the debug logs doing nothing when they're opened from the settings
