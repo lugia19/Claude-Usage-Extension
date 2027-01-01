@@ -30,7 +30,7 @@ IGNORE=(
     "**/*.psd" "eslint.config.js" "package.json" "package-lock.json"
     "common/eslint.*" "common/package.json" "common/package-lock.json"
     "*.md" "*.bat" "*.sh" "*.ps1" "header-*.png"
-    "promo_image_*.png" "screenshot_*.png" "ui_screenshot.png" "rate-badge.png"
+    "promo_image_*.png" "screenshot_*.png" "ui_screenshot*.png" "rate-badge.png"
 )
 
 # Stop unless common/ is exactly the pinned commit, and that matches common's main.
