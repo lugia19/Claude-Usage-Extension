@@ -581,14 +581,14 @@ function showContextPanel(conversationData, contextWindow) {
 	const compactedAt = sessionContext?.compactedAt;
 	const hasTexts = !!(compactedAt || conversationData.summaryInTree);
 	const log = sessionContext && new SessionLog(sessionContext.sessionId, orgId);
-	const tree = readTree(conversationId, orgId);
+	const isSingle = !hasTexts && !log;
+	const tree = isSingle ? null : readTree(conversationId, orgId); // just the numbers: nothing would read it
 	const reading = (what, promise) => promise.catch((error) => { Log('error', `Context panel of ${conversationId}, ${what}:`, error); });
 	const loading = () => createLoadingContent(localize('shared.loading'));
 
 	const left = contextElement('ut-context-numbers');
 	const right = contextElement(hasTexts ? 'ut-context-contents' : 'ut-context-numbers');
 	const panel = contextElement('ut-context-panel');
-	const isSingle = !hasTexts && !log;
 	panel.append(left, ...(isSingle ? [] : [right]));
 
 	left.appendChild(createSpaceUsed(conversationData, contextWindow));
