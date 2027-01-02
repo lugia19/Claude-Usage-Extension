@@ -1,3 +1,2 @@
-New: "Copy debug info" in the debug logs (Settings > View debug logs) copies what a bug report needs: version, browser, plan and usage percentages, with no names, emails, IDs, chats or amounts of money
-The sidebar's "Report a bug" link now opens a short form that asks for it
-Fixed "Copy all" in the debug logs doing nothing when they're opened from the settings
+Fixed the Current Context panel saying "Couldn't load the summary" on chats that were compacted before claude.ai upgraded them to a workspace
+More reliable conversation length on upgraded chats: it falls back to an estimate less often
