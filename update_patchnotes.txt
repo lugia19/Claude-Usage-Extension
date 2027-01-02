@@ -1,2 +1,3 @@
-Fixed the Current Context panel saying "Couldn't load the summary" on chats that were compacted before claude.ai upgraded them to a workspace
+The context gauge next to the model picker now shows on every chat, not just the ones claude.ai upgraded to a workspace. Where Claude doesn't report the exact size, it's marked as an estimate
+Fixed the Current Context panel saying "Couldn't load the summary" on chats that were compacted before they were upgraded
 More reliable conversation length on upgraded chats: it falls back to an estimate less often
