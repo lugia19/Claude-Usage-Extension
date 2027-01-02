@@ -333,6 +333,19 @@ header[data-testid="chat-header"]:has(> .ut-title-band)::before {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* Just the numbers: a chat without a session. */
+.ut-context-modal.ut-context-single {
+	max-width: 28rem;
+}
+
+.ut-context-single .ut-context-panel {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.ut-context-note {
+	margin-bottom: 12px;
+}
+
 /* Each column scrolls by itself. The padding keeps its scrollbar off the numbers. */
 .ut-context-numbers {
 	display: flex;

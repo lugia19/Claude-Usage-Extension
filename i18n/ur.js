@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ur'] ??= {}, {
 	"length.tooltip_compacted": "Claude نے اس گفتگو کو مختصر کر دیا ہے: اس کے پچھلے پیغامات کی جگہ ایک خلاصہ شامل کر دیا گیا ہے، اس لیے طوالت وہیں سے شمار ہوتی ہے۔",
 	"context.title": "موجودہ سیاق و سباق",
 	"context.space_used": "استعمال شدہ جگہ",
+	"context.estimate_note": "یہ ایک تخمینہ ہے: Claude اس چیٹ کا درست سائز نہیں بتاتا۔",
 	"context.of_window": "{window} ٹوکنز میں سے ({share})",
 	"context.part_messages": "پیغامات اور فائلیں",
 	"context.part_connectors": "کنیکٹرز اور اسکلز",

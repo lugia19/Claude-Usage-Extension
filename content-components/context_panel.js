@@ -291,6 +291,18 @@ function createContextRows(rows) {
 	return list;
 }
 
+// Whether the length is the tracker's own count: the chat has no session to ask, or it didn't answer.
+const isContextEstimated = conversationData => !conversationData.sessionContext;
+
+// The length, marked as approximate if it's an estimate.
+const contextSize = conversationData => `${isContextEstimated(conversationData) ? '~' : ''}${fmtNum(conversationData.length)}`;
+
+// What an estimate can tell apart: the messages, and the prompt and tools before them. No finer than that.
+function estimatedBreakdown({ length, systemPromptTokens }) {
+	if (!(systemPromptTokens > 0 && length >= systemPromptTokens)) return null;
+	return { messages: length - systemPromptTokens, instructions: systemPromptTokens };
+}
+
 // Space used, and what it's made of: three parts, each opening into its details. The rows carry every
 // number, so the bar needs no labels.
 function createSpaceUsed(conversationData, contextWindow) {
@@ -298,11 +310,12 @@ function createSpaceUsed(conversationData, contextWindow) {
 	const { window, compactAt } = contextWindow ?? {};
 	section.append(
 		contextElement(CLAUDE_CLASSES.LABEL, localize('context.space_used')),
-		createContextFigure(fmtNum(conversationData.length), window
+		createContextFigure(contextSize(conversationData), window
 			? localize('context.of_window', { window: fmtCompactNum(window), share: contextPercent(conversationData.length / window) })
 			: localize('common.unit_tokens')));
 
-	const breakdown = conversationData.sessionContext?.breakdown;
+	if (isContextEstimated(conversationData)) section.appendChild(contextElement('ut-context-note text-text-400', localize('context.estimate_note')));
+	const breakdown = conversationData.sessionContext?.breakdown ?? estimatedBreakdown(conversationData);
 	if (!breakdown || !window) return section;
 
 	const bar = contextElement('ut-context-bar');
@@ -310,6 +323,7 @@ function createSpaceUsed(conversationData, contextWindow) {
 	section.appendChild(bar);
 	for (const key of ['messages', 'connectors', 'instructions']) {
 		const tokens = breakdown[key];
+		if (tokens === undefined) continue; // not in an estimate
 		if (tokens > 0) {
 			const segment = contextElement(`ut-context-segment ut-context-${key}`);
 			segment.style.width = `${tokens / window * 100}%`;
@@ -325,6 +339,7 @@ function createSpaceUsed(conversationData, contextWindow) {
 			contextElement('ut-context-number text-text-400', contextPercent(tokens / window)));
 		part.appendChild(row);
 		section.appendChild(part);
+		if (!breakdown.details) continue;
 		const rows = contextPartRows(key, tokens, breakdown.details);
 		// Claude Code measures the pieces and the parts separately: pieces larger than their part (seen in a
 		// chat of two short messages) say nothing, so they're not shown.
@@ -558,13 +573,9 @@ function createLastCompaction(compaction, conversationData) {
 
 // ========== PANEL ==========
 
-// Whether there's more to show than the length itself: a session to read, or a summary in the tree.
-function hasContextPanel(conversationData) {
-	return !!(conversationData?.sessionContext || conversationData?.summaryInTree);
-}
-
 // The numbers the tracker already has show at once; the rest fills in as it loads. A chat that wasn't
-// compacted has no texts, so its history takes their column. `contextWindow` is getContextWindow's.
+// compacted has no texts, so its history takes their column; one without a session has no history either,
+// and only gets the (estimated) numbers. `contextWindow` is getContextWindow's.
 function showContextPanel(conversationData, contextWindow) {
 	const { conversationId, orgId, sessionContext } = conversationData;
 	const compactedAt = sessionContext?.compactedAt;
@@ -577,7 +588,8 @@ function showContextPanel(conversationData, contextWindow) {
 	const left = contextElement('ut-context-numbers');
 	const right = contextElement(hasTexts ? 'ut-context-contents' : 'ut-context-numbers');
 	const panel = contextElement('ut-context-panel');
-	panel.append(left, right);
+	const isSingle = !hasTexts && !log;
+	panel.append(left, ...(isSingle ? [] : [right]));
 
 	left.appendChild(createSpaceUsed(conversationData, contextWindow));
 	if (log && contextWindow) {
@@ -601,7 +613,8 @@ function showContextPanel(conversationData, contextWindow) {
 
 	const modal = new ClaudeModal(localize('context.title'), panel);
 	modal.modal.classList.add('ut-context-modal');
-	modal.modal.classList.toggle('ut-context-narrow', !hasTexts);
+	modal.modal.classList.toggle('ut-context-narrow', !hasTexts && !isSingle);
+	modal.modal.classList.toggle('ut-context-single', isSingle);
 	modal.addCancel(localize('shared.close'));
 	modal.show();
 }

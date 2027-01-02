@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ar'] ??= {}, {
 	"length.tooltip_compacted": "ضغط Claude هذه المحادثة: استُبدلت رسائلها السابقة بملخّص، لذا يُحتسب الطول بدءًا من تلك النقطة.",
 	"context.title": "السياق الحالي",
 	"context.space_used": "المساحة المستخدمة",
+	"context.estimate_note": "هذه قيمة تقديرية: لا يُفصح Claude عن الحجم الدقيق لهذه الدردشة.",
 	"context.of_window": "من أصل {window} رمز ({share})",
 	"context.part_messages": "الرسائل والملفات",
 	"context.part_connectors": "الموصلات والمهارات",

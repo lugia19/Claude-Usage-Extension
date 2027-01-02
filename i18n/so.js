@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['so'] ??= {}, {
 	"length.tooltip_compacted": "Claude ayaa soo koobay wada-hadalkan: fariimihiisii hore waxaa lagu beddelay soo koobid, markaa dhererka waxaa laga tirinayaa halkaas.",
 	"context.title": "Macnaha guud ee hadda",
 	"context.space_used": "Booska la isticmaalay",
+	"context.estimate_note": "Tani waa qiyaas: Claude ma soo sheego cabbirka saxda ah ee wada sheekaysigan.",
 	"context.of_window": "{window} token gudahood ({share})",
 	"context.part_messages": "Fariimaha iyo faylasha",
 	"context.part_connectors": "Isku-xirayaasha iyo xirfadaha",

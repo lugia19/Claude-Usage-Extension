@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['am'] ??= {}, {
 	"length.tooltip_compacted": "Claude ይህን ውይይት አምቆታል፦ የቀደሙት መልዕክቶች በማጠቃለያ ስለተተኩ፣ ርዝመቱ የሚቆጠረው ከዚያ ጀምሮ ነው።",
 	"context.title": "የአሁኑ ዐውድ",
 	"context.space_used": "ጥቅም ላይ የዋለ ቦታ",
+	"context.estimate_note": "ይህ ግምት ነው፦ Claude የዚህን ውይይት ትክክለኛ መጠን አያሳውቅም።",
 	"context.of_window": "ከ{window} ቶክኖች ({share})",
 	"context.part_messages": "መልዕክቶች እና ፋይሎች",
 	"context.part_connectors": "አገናኞች እና ክህሎቶች",

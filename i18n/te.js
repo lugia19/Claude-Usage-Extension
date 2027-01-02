@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['te'] ??= {}, {
 	"length.tooltip_compacted": "Claude ఈ సంభాషణను కుదించింది: ఇందులోని మునుపటి సందేశాల స్థానంలో సారాంశం చేర్చబడింది, కాబట్టి నిడివి అక్కడి నుండి లెక్కించబడుతుంది.",
 	"context.title": "ప్రస్తుత సందర్భం",
 	"context.space_used": "ఉపయోగించిన స్థలం",
+	"context.estimate_note": "ఇది అంచనా మాత్రమే: ఈ చాట్ ఖచ్చితమైన పరిమాణాన్ని Claude తెలియజేయదు.",
 	"context.of_window": "{window} టోకెన్‌లలో ({share})",
 	"context.part_messages": "సందేశాలు, ఫైల్‌లు",
 	"context.part_connectors": "కనెక్టర్‌లు, స్కిల్స్",

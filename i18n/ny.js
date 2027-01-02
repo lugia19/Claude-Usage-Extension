@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ny'] ??= {}, {
 	"length.tooltip_compacted": "Claude wafupikitsa zokambiranazi: mauthenga ake oyambirira asinthidwa ndi chidule, choncho kutalika kwake kumawerengedwa kuyambira pamenepo.",
 	"context.title": "Nkhani Yapano",
 	"context.space_used": "Malo ogwiritsidwa ntchito",
+	"context.estimate_note": "Uku ndi kuyerekeza chabe: Claude sanena kukula kwenikweni kwa macheza awa.",
 	"context.of_window": "mwa ma tokeni {window} ({share})",
 	"context.part_messages": "Mauthenga ndi mafayilo",
 	"context.part_connectors": "Zolumikizira ndi maluso",

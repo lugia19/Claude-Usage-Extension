@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['vi'] ??= {}, {
 	"length.tooltip_compacted": "Claude đã nén cuộc trò chuyện này: các tin nhắn trước đó đã được thay bằng một bản tóm tắt, nên độ dài được tính từ đó.",
 	"context.title": "Ngữ cảnh hiện tại",
 	"context.space_used": "Dung lượng đã dùng",
+	"context.estimate_note": "Đây là số liệu ước tính: Claude không cung cấp kích thước chính xác của cuộc trò chuyện này.",
 	"context.of_window": "trên {window} token ({share})",
 	"context.part_messages": "Tin nhắn và tệp",
 	"context.part_connectors": "Trình kết nối và kỹ năng",

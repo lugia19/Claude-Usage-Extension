@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['mr'] ??= {}, {
 	"length.tooltip_compacted": "Claude ने हे संभाषण संक्षिप्त केले: त्यातील आधीच्या संदेशांच्या जागी सारांश ठेवला आहे, त्यामुळे लांबी तिथून मोजली जाते.",
 	"context.title": "सध्याचा संदर्भ",
 	"context.space_used": "वापरलेली जागा",
+	"context.estimate_note": "हा एक अंदाज आहे: Claude या चॅटचा अचूक आकार सांगत नाही.",
 	"context.of_window": "{window} टोकनपैकी ({share})",
 	"context.part_messages": "मेसेज आणि फाइल",
 	"context.part_connectors": "कनेक्टर आणि स्किल",

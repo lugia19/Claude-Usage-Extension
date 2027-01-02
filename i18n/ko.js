@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ko'] ??= {}, {
 	"length.tooltip_compacted": "Claude가 이 대화를 압축했습니다. 이전 메시지가 요약으로 대체되어 길이는 그 지점부터 계산됩니다.",
 	"context.title": "현재 컨텍스트",
 	"context.space_used": "사용 중인 공간",
+	"context.estimate_note": "추정치입니다. Claude는 이 채팅의 정확한 크기를 제공하지 않습니다.",
 	"context.of_window": "/ {window} 토큰 ({share})",
 	"context.part_messages": "메시지 및 파일",
 	"context.part_connectors": "커넥터 및 스킬",

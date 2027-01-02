@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['th'] ??= {}, {
 	"length.tooltip_compacted": "Claude ย่อการสนทนานี้แล้ว: ข้อความก่อนหน้าถูกแทนที่ด้วยบทสรุป ความยาวจึงนับจากจุดนั้น",
 	"context.title": "บริบทปัจจุบัน",
 	"context.space_used": "พื้นที่ที่ใช้ไป",
+	"context.estimate_note": "นี่เป็นค่าประมาณ: Claude ไม่ได้รายงานขนาดที่แน่นอนของแชทนี้",
 	"context.of_window": "จาก {window} โทเค็น ({share})",
 	"context.part_messages": "ข้อความและไฟล์",
 	"context.part_connectors": "ตัวเชื่อมต่อและทักษะ",

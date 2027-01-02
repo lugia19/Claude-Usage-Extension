@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['bn'] ??= {}, {
 	"length.tooltip_compacted": "Claude এই কথোপকথনটি সংক্ষেপ করেছে: এর আগের মেসেজগুলোর জায়গায় একটি সারাংশ রাখা হয়েছে, তাই দৈর্ঘ্য সেখান থেকে গণনা করা হয়।",
 	"context.title": "বর্তমান কনটেক্সট",
 	"context.space_used": "ব্যবহৃত জায়গা",
+	"context.estimate_note": "এটি একটি আনুমানিক হিসাব: Claude এই চ্যাটের সঠিক আকার জানায় না।",
 	"context.of_window": "{window} টোকেনের মধ্যে ({share})",
 	"context.part_messages": "মেসেজ ও ফাইল",
 	"context.part_connectors": "কানেক্টর ও স্কিল",

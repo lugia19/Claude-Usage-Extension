@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['wo'] ??= {}, {
 	"length.tooltip_compacted": "Claude tënk na waxtaan wii: bataaxal yu njëkk ya, ab tënk moo leen wuutu, kon guddaay bi fa lay tàmbalee.",
 	"context.title": "Kontekst bi fi nekk",
 	"context.space_used": "Barab bi ñu jëfandikoo",
+	"context.estimate_note": "Lii xayma la: Claude du wax dayo bu wóor bu waxtaan wii.",
 	"context.of_window": "ci {window} token ({share})",
 	"context.part_messages": "Bataaxal ak fichier yi",
 	"context.part_connectors": "Connecteur ak skill yi",

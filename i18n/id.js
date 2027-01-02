@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['id'] ??= {}, {
 	"length.tooltip_compacted": "Claude memadatkan percakapan ini: pesan-pesan sebelumnya diganti dengan ringkasan, jadi panjangnya dihitung mulai dari sana.",
 	"context.title": "Konteks Saat Ini",
 	"context.space_used": "Ruang terpakai",
+	"context.estimate_note": "Ini adalah perkiraan: Claude tidak melaporkan ukuran pasti obrolan ini.",
 	"context.of_window": "dari {window} token ({share})",
 	"context.part_messages": "Pesan dan file",
 	"context.part_connectors": "Konektor dan skill",

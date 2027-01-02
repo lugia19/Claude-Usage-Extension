@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['uk'] ??= {}, {
 	"length.tooltip_compacted": "Claude стиснув цю розмову: попередні повідомлення замінено підсумком, тому довжина рахується від нього.",
 	"context.title": "Поточний контекст",
 	"context.space_used": "Використано місця",
+	"context.estimate_note": "Це приблизна оцінка: Claude не повідомляє точний розмір цього чату.",
 	"context.of_window": "із {window} токенів ({share})",
 	"context.part_messages": "Повідомлення та файли",
 	"context.part_connectors": "Конектори та навички",

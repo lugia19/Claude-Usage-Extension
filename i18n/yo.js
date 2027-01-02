@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['yo'] ??= {}, {
 	"length.tooltip_compacted": "Claude ti sún ìbánisọ̀rọ̀ yìí kì: a ti fi àkópọ̀ rọ́pò àwọn ìfiránṣẹ́ rẹ̀ ti ìṣáájú, nítorí náà ibẹ̀ ni a ti bẹ̀rẹ̀ sí í ka gígùn rẹ̀.",
 	"context.title": "Àyíká Ọ̀rọ̀ Lọ́wọ́lọ́wọ́",
 	"context.space_used": "Ààyè tí a ti lò",
+	"context.estimate_note": "Ìfojúbù ni èyí: Claude kì í sọ ìwọ̀n pàtó ìtàkùrọ̀sọ yìí.",
 	"context.of_window": "nínú tókìnì {window} ({share})",
 	"context.part_messages": "Àwọn ìfiránṣẹ́ àti fáìlì",
 	"context.part_connectors": "Àwọn asopọ̀ àti ọgbọ́n iṣẹ́",

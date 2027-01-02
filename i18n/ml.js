@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ml'] ??= {}, {
 	"length.tooltip_compacted": "Claude ഈ സംഭാഷണം ചുരുക്കി: മുമ്പത്തെ സന്ദേശങ്ങൾക്ക് പകരം ഒരു സംഗ്രഹം ചേർത്തു, അതിനാൽ ദൈർഘ്യം അവിടം മുതലാണ് കണക്കാക്കുന്നത്.",
 	"context.title": "നിലവിലെ കോൺടെക്സ്റ്റ്",
 	"context.space_used": "ഉപയോഗിച്ച ഇടം",
+	"context.estimate_note": "ഇതൊരു ഏകദേശ കണക്കാണ്: ഈ ചാറ്റിന്റെ കൃത്യമായ വലുപ്പം Claude നൽകുന്നില്ല.",
 	"context.of_window": "{window} ടോക്കണുകളിൽ ({share})",
 	"context.part_messages": "സന്ദേശങ്ങളും ഫയലുകളും",
 	"context.part_connectors": "കണക്റ്ററുകളും സ്കില്ലുകളും",

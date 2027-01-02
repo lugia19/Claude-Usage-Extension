@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['kn'] ??= {}, {
 	"length.tooltip_compacted": "Claude ಈ ಸಂಭಾಷಣೆಯನ್ನು ಸಂಕ್ಷೇಪಿಸಿದೆ: ಹಿಂದಿನ ಸಂದೇಶಗಳ ಬದಲಿಗೆ ಸಾರಾಂಶವನ್ನು ಇರಿಸಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಉದ್ದವನ್ನು ಅಲ್ಲಿಂದ ಎಣಿಸಲಾಗುತ್ತದೆ.",
 	"context.title": "ಪ್ರಸ್ತುತ ಸಂದರ್ಭ",
 	"context.space_used": "ಬಳಸಿದ ಸ್ಥಳ",
+	"context.estimate_note": "ಇದು ಅಂದಾಜು: ಈ ಚಾಟ್‌ನ ನಿಖರವಾದ ಗಾತ್ರವನ್ನು Claude ತಿಳಿಸುವುದಿಲ್ಲ.",
 	"context.of_window": "{window} ಟೋಕನ್‌ಗಳಲ್ಲಿ ({share})",
 	"context.part_messages": "ಸಂದೇಶಗಳು ಮತ್ತು ಫೈಲ್‌ಗಳು",
 	"context.part_connectors": "ಕನೆಕ್ಟರ್‌ಗಳು ಮತ್ತು ಕೌಶಲ್ಯಗಳು",

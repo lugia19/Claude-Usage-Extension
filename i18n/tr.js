@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['tr'] ??= {}, {
 	"length.tooltip_compacted": "Claude bu sohbeti sıkıştırdı: önceki mesajların yerini bir özet aldı, bu nedenle uzunluk o noktadan itibaren hesaplanıyor.",
 	"context.title": "Mevcut Bağlam",
 	"context.space_used": "Kullanılan alan",
+	"context.estimate_note": "Bu bir tahmindir: Claude bu sohbetin tam boyutunu bildirmiyor.",
 	"context.of_window": "/ {window} token ({share})",
 	"context.part_messages": "Mesajlar ve dosyalar",
 	"context.part_connectors": "Bağlayıcılar ve beceriler",
