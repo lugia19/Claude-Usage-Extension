@@ -114,7 +114,7 @@ const WORKSPACE_SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
 // How long a load waits for the timeline to name a session not seen before, and how many of the latest
 // chats it then looks through: the chat list names sessions too (a single chat's GET doesn't), but at
 // ~16KB per chat, so it's only the fallback and isn't paged.
-const WORKSPACE_SESSION_WAIT_MS = 2000;
+const WORKSPACE_SESSION_WAIT_MS = 5000;
 const WORKSPACE_SESSION_LIST_LIMIT = 50;
 
 export async function noteWorkspaceSession(conversationId, sessionId) {
