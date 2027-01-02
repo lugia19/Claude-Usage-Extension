@@ -163,7 +163,7 @@ class LengthUI {
 		button.appendChild(track);
 		button.addEventListener('click', () => {
 			const { conversationData, currentModelVersion } = this.state;
-			if (hasContextPanel(conversationData)) showContextPanel(conversationData, conversationData.getContextWindow(currentModelVersion));
+			if (conversationData) showContextPanel(conversationData, conversationData.getContextWindow(currentModelVersion));
 		});
 		return { button, fill };
 	}
@@ -249,7 +249,7 @@ class LengthUI {
 	mountGauge() {
 		const { button } = this.elements.gauge;
 		const { conversationData, currentModelVersion } = this.state;
-		const shown = hasContextPanel(conversationData) && conversationData.getContextWindow(currentModelVersion);
+		const shown = conversationData?.getContextWindow(currentModelVersion);
 		const anchor = shown ? LayoutManager.getAnchor('gauge') : null;
 		if (!anchor) {
 			button.remove();
@@ -333,7 +333,7 @@ class LengthUI {
 		// depends on whether the chat runs in a workspace, and only there is the compaction point known.
 		const contextWindow = conversationData.getContextWindow(currentModelVersion);
 		if (contextWindow) {
-			this.renderGauge(conversationData.length, contextWindow);
+			this.renderGauge(conversationData, contextWindow);
 			const tokens = fmtCompactNum(contextWindow.window);
 			max.innerHTML = `${localize('length.max')}: <span style="color: ${BLUE_HIGHLIGHT}">${tokens}</span>`;
 			let maxTooltip = localize(conversationData.workspaceUpgraded ? 'length.tooltip_max_workspace' : 'length.tooltip_max_chat', { tokens });
@@ -402,14 +402,16 @@ class LengthUI {
 
 	// How full the context is. The color is about the compaction (or the window's end, where that point
 	// isn't known).
-	renderGauge(tokens, { window, compactAt }) {
+	renderGauge(conversationData, { window, compactAt }) {
+		const tokens = conversationData.length;
 		const { button, fill } = this.elements.gauge;
 		const used = tokens / (compactAt ?? window);
 		fill.style.backgroundColor = used >= 0.95 ? RED_WARNING : used >= 0.8 ? AMBER_WARNING : BLUE_HIGHLIGHT;
 		fill.style.width = `${Math.min(tokens / window, 1) * 100}%`;
-		const figure = `${fmtNum(tokens)} ${localize('context.of_window', { window: fmtCompactNum(window), share: contextPercent(tokens / window) })}`;
+		const figure = `${contextSize(conversationData)} ${localize('context.of_window', { window: fmtCompactNum(window), share: contextPercent(tokens / window) })}`;
+		const note = isContextEstimated(conversationData) ? `${localize('context.estimate_note')}\n\n` : '';
 		button.ariaLabel = `${localize('context.title')}: ${figure}`;
-		this.elements.tooltips.gauge.updateText(`${localize('context.title')}: ${figure}\n\n${localize('context.tooltip_gauge')}`);
+		this.elements.tooltips.gauge.updateText(`${localize('context.title')}: ${figure}\n\n${note}${localize('context.tooltip_gauge')}`);
 	}
 
 	renderTitleContainer() {

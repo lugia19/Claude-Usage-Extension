@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['sw'] ??= {}, {
 	"length.tooltip_compacted": "Claude amefupisha mazungumzo haya: ujumbe wake wa awali ulibadilishwa na muhtasari, kwa hivyo urefu unahesabiwa kuanzia hapo.",
 	"context.title": "Muktadha wa Sasa",
 	"context.space_used": "Nafasi iliyotumika",
+	"context.estimate_note": "Haya ni makadirio: Claude haitoi ukubwa kamili wa gumzo hili.",
 	"context.of_window": "kati ya tokeni {window} ({share})",
 	"context.part_messages": "Ujumbe na faili",
 	"context.part_connectors": "Viunganishi na ujuzi",

@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['sv'] ??= {}, {
 	"length.tooltip_compacted": "Claude har komprimerat den här konversationen: de tidigare meddelandena ersattes av en sammanfattning, så längden räknas därifrån.",
 	"context.title": "Aktuell kontext",
 	"context.space_used": "Använt utrymme",
+	"context.estimate_note": "Det här är en uppskattning: Claude anger inte chattens exakta storlek.",
 	"context.of_window": "av {window} token ({share})",
 	"context.part_messages": "Meddelanden och filer",
 	"context.part_connectors": "Anslutningar och skills",

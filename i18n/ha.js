@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ha'] ??= {}, {
 	"length.tooltip_compacted": "Claude ya taƙaita wannan tattaunawar: an maye gurbin saƙonninta na baya da taƙaitaccen bayani, don haka ana ƙirga tsawon daga wurin.",
 	"context.title": "Mahallin Yanzu",
 	"context.space_used": "Sararin da aka yi amfani da shi",
+	"context.estimate_note": "Wannan ƙiyasi ne: Claude ba ya bayar da ainihin girman wannan hirar.",
 	"context.of_window": "cikin tokens {window} ({share})",
 	"context.part_messages": "Saƙonni da fayiloli",
 	"context.part_connectors": "Mahaɗai da ƙwarewa",

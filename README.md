@@ -36,11 +36,13 @@ See how much of your Claude usage is left, and what each chat is costing you, ri
 - Whether Claude has compacted the chat, meaning it replaced older messages with a summary.
 
 ### Current context
-In chats where Claude runs code or works with files, a small gauge next to the model picker shows how full the context is. Click it to see:
+A small gauge next to the model picker shows how full the context is. Click it to see:
 
 - What's taking up the space: your messages, Claude's replies, connectors, skills and Claude's own instructions.
 - How the context grew over the conversation, and where it will be compacted.
 - If it was compacted: the summary Claude is now working from, and the first message it still has word for word.
+
+Some older chats don't report their exact size. For those the gauge is an estimate, and the panel only shows the total and how much of it is messages (plus the summary, if there is one).
 
 ![The Current Context panel, on a chat that was compacted](ui_screenshot_context.png)
 

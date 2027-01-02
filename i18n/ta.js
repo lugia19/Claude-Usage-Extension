@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ta'] ??= {}, {
 	"length.tooltip_compacted": "Claude இந்த உரையாடலைச் சுருக்கியுள்ளது: முந்தைய செய்திகளுக்குப் பதிலாக ஒரு சுருக்கம் சேர்க்கப்பட்டுள்ளது, எனவே நீளம் அங்கிருந்து கணக்கிடப்படுகிறது.",
 	"context.title": "தற்போதைய சூழல்",
 	"context.space_used": "பயன்படுத்திய இடம்",
+	"context.estimate_note": "இது ஒரு மதிப்பீடு: இந்த உரையாடலின் சரியான அளவை Claude தெரிவிப்பதில்லை.",
 	"context.of_window": "/ {window} டோக்கன்கள் ({share})",
 	"context.part_messages": "செய்திகள் மற்றும் கோப்புகள்",
 	"context.part_connectors": "இணைப்பிகள் மற்றும் திறன்கள்",

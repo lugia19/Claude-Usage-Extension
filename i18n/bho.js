@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['bho'] ??= {}, {
 	"length.tooltip_compacted": "Claude एह बातचीत के छोट कर दिहलस: पहिले के संदेशन के जगह एगो सारांश रख दिहल गइल बा, एहसे लंबाई ओहिजे से गिनल जाला।",
 	"context.title": "मौजूदा कॉन्टेक्स्ट",
 	"context.space_used": "इस्तेमाल भइल जगह",
+	"context.estimate_note": "ई एगो अनुमान ह: Claude एह चैट के सही-सही साइज ना बतावेला।",
 	"context.of_window": "{window} टोकन में से ({share})",
 	"context.part_messages": "मैसेज आ फाइल",
 	"context.part_connectors": "कनेक्टर आ स्किल",

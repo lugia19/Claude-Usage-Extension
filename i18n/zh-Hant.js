@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['zh-Hant'] ??= {}, {
 	"length.tooltip_compacted": "Claude 已壓縮此對話:較早的訊息已由摘要取代,因此長度從該處開始計算。",
 	"context.title": "目前上下文",
 	"context.space_used": "已用空間",
+	"context.estimate_note": "這是估計值:Claude 不會提供此對話的確切大小。",
 	"context.of_window": "/ {window} 個 token({share})",
 	"context.part_messages": "訊息與檔案",
 	"context.part_connectors": "連接器與技能",

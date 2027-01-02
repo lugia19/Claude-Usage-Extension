@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['ig'] ??= {}, {
 	"length.tooltip_compacted": "Claude achịkọtala mkparịta ụka a: e jirila nchịkọta dochie ozi ndị mbụ ya, ya mere a na-agụ ogologo ya site n'ebe ahụ.",
 	"context.title": "Ihe ndabere dị ugbu a",
 	"context.space_used": "Oghere ejirila",
+	"context.estimate_note": "Nke a bụ atụmatụ: Claude anaghị egosi kpọmkwem nha mkparịta ụka a.",
 	"context.of_window": "n'ime token {window} ({share})",
 	"context.part_messages": "Ozi na faịlụ",
 	"context.part_connectors": "Njikọ na nkà",

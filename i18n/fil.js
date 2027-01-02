@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['fil'] ??= {}, {
 	"length.tooltip_compacted": "Pinaikli ni Claude ang pag-uusap na ito: pinalitan ng buod ang mga naunang mensahe, kaya mula roon na binibilang ang haba.",
 	"context.title": "Kasalukuyang Context",
 	"context.space_used": "Nagamit na espasyo",
+	"context.estimate_note": "Pagtatantya lang ito: hindi iniuulat ni Claude ang eksaktong laki ng chat na ito.",
 	"context.of_window": "sa {window} token ({share})",
 	"context.part_messages": "Mga mensahe at file",
 	"context.part_connectors": "Mga connector at skill",

@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['rn'] ??= {}, {
 	"length.tooltip_compacted": "Claude yaragabanije iki kiyago: ubutumwa bwaco bwa mbere bwasubiriwe n'incamake, uburebure rero buharurwa guhera aho.",
 	"context.title": "Ibiriko birakoreshwa ubu",
 	"context.space_used": "Ikibanza cakoreshejwe",
+	"context.estimate_note": "Iki ni igiharuro c'agereranyo: Claude ntitanga ubunini nyabwo bw'iki kiyago.",
 	"context.of_window": "kuri tokens {window} ({share})",
 	"context.part_messages": "Ubutumwa n'amadosiye",
 	"context.part_connectors": "Ibihuza n'ubuhinga",

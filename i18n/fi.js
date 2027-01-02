@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['fi'] ??= {}, {
 	"length.tooltip_compacted": "Claude tiivisti tämän keskustelun: sen aiemmat viestit korvattiin yhteenvedolla, joten pituus lasketaan siitä alkaen.",
 	"context.title": "Nykyinen konteksti",
 	"context.space_used": "Käytetty tila",
+	"context.estimate_note": "Tämä on arvio: Claude ei ilmoita tämän keskustelun tarkkaa kokoa.",
 	"context.of_window": "/ {window} tokenia ({share})",
 	"context.part_messages": "Viestit ja tiedostot",
 	"context.part_connectors": "Liittimet ja taidot",

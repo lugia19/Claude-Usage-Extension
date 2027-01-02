@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['gu'] ??= {}, {
 	"length.tooltip_compacted": "Claude એ આ વાતચીતને સંક્ષિપ્ત કરી છે: તેના અગાઉના સંદેશાઓની જગ્યાએ સારાંશ મૂકવામાં આવ્યો છે, તેથી લંબાઈ ત્યાંથી ગણાય છે.",
 	"context.title": "વર્તમાન સંદર્ભ",
 	"context.space_used": "વપરાયેલી જગ્યા",
+	"context.estimate_note": "આ એક અંદાજ છે: Claude આ ચેટનું ચોક્કસ કદ જણાવતું નથી.",
 	"context.of_window": "{window} ટોકનમાંથી ({share})",
 	"context.part_messages": "સંદેશા અને ફાઇલો",
 	"context.part_connectors": "કનેક્ટર્સ અને સ્કિલ્સ",

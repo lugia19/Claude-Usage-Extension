@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['he'] ??= {}, {
 	"length.tooltip_compacted": "Claude דחס את השיחה הזו: ההודעות המוקדמות שלה הוחלפו בסיכום, ולכן האורך נספר משם.",
 	"context.title": "הקשר נוכחי",
 	"context.space_used": "נפח בשימוש",
+	"context.estimate_note": "זוהי הערכה: Claude לא מדווח על הגודל המדויק של הצ'אט הזה.",
 	"context.of_window": "מתוך {window} טוקנים ({share})",
 	"context.part_messages": "הודעות וקבצים",
 	"context.part_connectors": "מחברים ומיומנויות",

@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['zh-Hans'] ??= {}, {
 	"length.tooltip_compacted": "Claude 已压缩此对话:较早的消息已替换为摘要,因此长度从该处开始计算。",
 	"context.title": "当前上下文",
 	"context.space_used": "已用空间",
+	"context.estimate_note": "此为估算值：Claude 不会提供此对话的确切大小。",
 	"context.of_window": "/ {window} 个 token({share})",
 	"context.part_messages": "消息和文件",
 	"context.part_connectors": "连接器和技能",

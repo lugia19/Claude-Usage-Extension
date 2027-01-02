@@ -62,6 +62,7 @@ Object.assign((globalThis.CLAUDE_EXT_I18N ??= {})['om'] ??= {}, {
 	"length.tooltip_compacted": "Claude haasaa kana cuunfeera: ergaawwan isaa duraanii cuunfaadhaan bakka buufamaniiru, kanaaf dheerinni achii eegalee lakkaa'ama.",
 	"context.title": "Haala Qabiyyee Ammaa",
 	"context.space_used": "Iddoo fayyadame",
+	"context.estimate_note": "Kun tilmaama: Claude hamma dhugaa haasawa kanaa hin gabaasu.",
 	"context.of_window": "tookinii {window} keessaa ({share})",
 	"context.part_messages": "Ergaawwanii fi faayiloota",
 	"context.part_connectors": "Walqunnamsiistotaa fi dandeettiiwwan",
