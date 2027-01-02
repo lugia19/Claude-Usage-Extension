@@ -107,12 +107,15 @@ const PROFILE_TOKENS_TTL = 5 * 60 * 1000;
 const CONTEXT_USAGE_TIMEOUT_MS = 10000;
 const CONTEXT_USAGE_POLL_MS = 250;
 
-// Each workspace-upgraded chat's Claude Code session (cse_...), as the page's timeline names it: no
-// endpoint the background can call does. Kept so later loads don't wait for the timeline.
+// Each workspace-upgraded chat's Claude Code session (cse_...), as the page's timeline names it. Kept so
+// later loads don't wait for the timeline.
 const workspaceSessions = new StoredMap("workspaceSessions");
 const WORKSPACE_SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
-// How long a load waits for the timeline to name a session not seen before.
+// How long a load waits for the timeline to name a session not seen before, and how many of the latest
+// chats it then looks through: the chat list names sessions too (a single chat's GET doesn't), but at
+// ~16KB per chat, so it's only the fallback and isn't paged.
 const WORKSPACE_SESSION_WAIT_MS = 5000;
+const WORKSPACE_SESSION_LIST_LIMIT = 50;
 
 export async function noteWorkspaceSession(conversationId, sessionId) {
 	if (typeof conversationId !== 'string' || typeof sessionId !== 'string' || !/^cse_\w+$/.test(sessionId)) return;
@@ -121,15 +124,22 @@ export async function noteWorkspaceSession(conversationId, sessionId) {
 	await workspaceSessions.set(conversationId, sessionId, WORKSPACE_SESSION_TTL);
 }
 
-async function findWorkspaceSession(conversationId) {
+async function findWorkspaceSession(conversationId, api) {
 	const deadline = Date.now() + WORKSPACE_SESSION_WAIT_MS;
 	do {
 		const sessionId = await workspaceSessions.get(conversationId);
 		if (sessionId) return sessionId;
 		await sleep(CONTEXT_USAGE_POLL_MS);
 	} while (Date.now() < deadline);
-	await Log("warn", "No session known for upgraded chat", conversationId);
-	return null;
+	try {
+		const chats = await api.getRequest(`/organizations/${api.orgId}/chat_conversations?limit=${WORKSPACE_SESSION_LIST_LIMIT}`);
+		await noteWorkspaceSession(conversationId, chats.find(chat => chat.uuid === conversationId)?.workspace_session_id);
+	} catch (e) {
+		await Log("warn", "Looking for the session of", conversationId, "in the chat list failed:", e);
+	}
+	const sessionId = await workspaceSessions.get(conversationId); // the timeline may have named it meanwhile
+	await Log(sessionId ? "debug" : "warn", sessionId ? "Session found late for upgraded chat" : "No session known for upgraded chat", conversationId);
+	return sessionId ?? null;
 }
 
 // Whether the tree ends on its newest message. If not, the user switched to an older branch, and the
@@ -950,7 +960,7 @@ class ConversationAPI {
 		// Not awaited yet: it runs alongside the tokenizing below.
 		const askSession = conversationData.workspace_upgraded && this.api.pageFetchImpl && (settled || endsOnNewestMessage(conversationData));
 		const contextUsage = askSession
-			? findWorkspaceSession(this.conversationId).then(async id => {
+			? findWorkspaceSession(this.conversationId, this.api).then(async id => {
 				const usage = id && await this.getContextUsage(id, { reuse: !settled });
 				return usage && { ...usage, sessionId: id };
 			})
