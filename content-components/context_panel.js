@@ -591,7 +591,10 @@ function showContextPanel(conversationData, contextWindow) {
 	}
 	if (hasTexts) {
 		right.appendChild(loading());
-		reading('compaction', compactedAt ? log.compaction(compactedAt) : tree.then(treeCompaction)).then((compaction) => {
+		// A chat compacted before it moved to a workspace: its session reports that compaction too, but the log
+		// starts after it, so only the tree has the summary.
+		const inLog = compactedAt ? log.compaction(compactedAt) : Promise.resolve(null);
+		reading('compaction', inLog.then(async found => found ?? treeCompaction(await tree))).then((compaction) => {
 			right.replaceChildren(...createLastCompaction(compaction, conversationData));
 		});
 	}
